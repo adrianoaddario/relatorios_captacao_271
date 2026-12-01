@@ -81,6 +81,21 @@ tr.kid td{font-size:13.5px}
 .chk{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
 .chk:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
 .chk input{width:16px;height:16px;accent-color:var(--fg)}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;align-content:start}
+.pc.big{grid-column:1/-1;border-color:var(--mut)}
+.pc h3{margin:0;font-size:14px;letter-spacing:.02em;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:0;background:var(--hd);color:var(--fg)}
+.tile span{font-size:11px;font-weight:700;letter-spacing:.06em}
+.tile b{font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile small{font-size:11px;opacity:.85;min-height:14px}
+.tile.ci{background:var(--insbg);color:var(--insfg)}
+.tile.ca{background:var(--aprbg);color:var(--aprfg)}
+.tile.ok{background:var(--ok);color:var(--okfg)}
+.tile.z0{background:var(--zero);color:var(--zfg)}
+.pcv{font-size:12.5px;color:var(--mut)}
+.pco{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;min-height:18px}
 tr.leaf td:first-child{color:var(--mut)}
 tr.leaf td{font-size:13.5px}
 .tg small{font-weight:500}
@@ -117,11 +132,13 @@ tr.leaf td{font-size:13.5px}
   <button class="tab" role="tab" data-t="own">Total</button>
   <button class="tab" role="tab" data-t="mes">Por mês</button>
   <button class="tab" role="tab" data-t="dia">Por dia</button>
+  <button class="tab" role="tab" data-t="prod">Produtividade do dia</button>
   <div class="ctl"><label class="chk" for="xe"><input type="checkbox" id="xe"> EX-ENEM</label><select id="sp" aria-label="Polo"></select>
    <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><span id="ctl" class="ctl"></span></div>
  </div>
  <div class="tt" id="tt"></div>
  <div class="tw" id="tbl"></div>
+ <div id="cards" hidden></div>
  <div class="note" id="note"></div>
 </div>
 <script>
@@ -168,7 +185,7 @@ function stampOf(f){const m=f.name.match(/(\d{2})-(\d{2})-(\d{4})_(\d{2})-(\d{2}
 function titleFor(po){
   const view=["POR PROPRIETÁRIO","POR POLO","POLO › PROPRIETÁRIO","POLO › PROPRIETÁRIO › INS/APR/MAT"][dim];
   const base=tab==="own"?"TOTAL":tab==="mes"?"POR MÊS":"POR DIA"+(dim===3?"":" - "+metric.toUpperCase())+(month?" - "+mlabel(month):"");
-  const p=po||polo;return `VISÃO CAPTAR ${STAMP} - ${view} - ${base}`+(exenem?" - EX-ENEM":"")+(ownSel.size?" - "+(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS"):"")+(p?" - "+p:"");}
+  const p=po||polo;const bs=tab==="prod"?"PRODUTIVIDADE DO DIA - "+(pday?pday.slice(8)+"/"+pday.slice(5,7)+"/"+pday.slice(0,4):""):view+" - "+base;return `VISÃO CAPTAR ${STAMP} - ${bs}`+(exenem?" - EX-ENEM":"")+(ownSel.size?" - "+(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS"):"")+(p?" - "+p:"");}
 function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
 $("up").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return; setMsg("Lendo "+f.name+"…");
@@ -195,7 +212,7 @@ $("dl").addEventListener("click",async()=>{
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
 });
-let V=REC,polo="",SCOPE=null,exenem=false,SPOLO=null;const ownSel=new Set();
+let V=REC,polo="",SCOPE=null,exenem=false,SPOLO=null,pday="";const ownSel=new Set();
 const spo=()=>SPOLO!==null?SPOLO:polo;
 /* roster: nomes que existem na base (mesmo com valores zerados por filtro de mês, EX-ENEM etc.) */
 function ROS(d,sp){const s=new Set();for(const r of REC){if(sp&&r[1]!==sp)continue;if(ownSel.size&&!ownSel.has(r[0]))continue;s.add(r[d]);}return s;}
@@ -254,6 +271,23 @@ function tableDia(){
   return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return (d>mxd||(exenem&&isEnem(d)&&metric!=="mat"))?`<td class="fut">–</td>`:`<td class="${(by[d]||0)>0?NZ[k-3]:""}">${by[d]||0}</td>`}).join("")+`<td class="l${t>0?" "+NZ[k-3]:""}">${fmt(t)}</td></tr></tbody></table>`;
 }
 const MET=["INS","APR","MAT"];
+function prodCards(){
+  const mxd=maxD();if(!pday||pday>mxd)pday=mxd;const d=pday;
+  const pv=new Date(d+"T00:00:00Z");pv.setUTCDate(pv.getUTCDate()-1);const pd=pv.toISOString().slice(0,10);
+  const ex=exenem&&isEnem(d),exp=exenem&&isEnem(pd);
+  const dayS=(rs,x)=>sum(rs.filter(r=>r[2]===x));
+  const dl=x=>x.slice(8)+"/"+x.slice(5,7);
+  const tile=(mi,v,pvv)=>{const skip=ex&&mi<2,cls=skip?"":v>0?NZ[mi]:"z0";
+    let dt="";if(!skip&&!(exp&&mi<2)){const dv=v-pvv;dt=dv>0?"▲ +"+fmt(dv):dv<0?"▼ "+fmt(dv):"= igual";}
+    return `<div class="tile ${cls}"><span>${MET[mi]}</span><b>${skip?"–":fmt(v)}</b><small>${dt}</small></div>`;};
+  const card=(name,rs,big)=>{const t=dayS(rs,d),p=dayS(rs,pd);
+    const ow=new Map();for(const r of rs)if(r[2]===d){ow.set(r[0],(ow.get(r[0])||0)+r[3]);}
+    let top=null;for(const [o,v] of ow)if(v>0&&(!top||v>top[1]))top=[o,v];
+    const conv=(ex?"INS e APR do dia retirados pelo EX-ENEM":`APR/INS ${pct(t[1],t[0])} · MAT/APR ${pct(t[2],t[1])}`)+` · variação vs ${dl(pd)}`;
+    return `<article class="pc${big?" big":""}"><h3>${esc(name)}</h3><div class="tiles">${tile(0,t[0],p[0])}${tile(1,t[1],p[1])}${tile(2,t[2],p[2])}</div><div class="pcv">${conv}</div><div class="pco">${top&&!ex?"Mais inscrições: "+esc(top[0])+" · "+fmt(top[1]):"&nbsp;"}</div></article>`;};
+  const ps=grp(V,1).sort((a,b)=>dayS(b.rs,d)[0]-dayS(a.rs,d)[0]||dayS(b.rs,d)[2]-dayS(a.rs,d)[2]||(a.label<b.label?-1:1));
+  return card("TODOS OS POLOS",V,true)+ps.map(p=>card(p.label,p.rs,false)).join("");
+}
 function tableH3(){
   const open=p=>FORCE||OPEN.has(p),open2=k=>FORCE||OPEN2.has(k);
   const mxd=maxD(),ms=[...new Set(REC.map(mk))].sort(),ds=daysOf(month);
@@ -293,12 +327,17 @@ function render(){
   ownLabel();funnel();
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
-  if(tab==="dia"){ctl.innerHTML=`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}"${m===month?" selected":""}>${mlabel(m)}</option>`).join("")}</select>${dim===3?"":`<select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}"${v===metric?" selected":""}>${l}</option>`).join("")}</select>`}`;
+  if(tab==="prod"){const mx=maxD(),dys=daysOf("").filter(x=>x<=mx).reverse();if(!pday||pday>mx)pday=mx;
+    ctl.innerHTML=`<select id="sdy" aria-label="Dia">${dys.map(x=>`<option value="${x}"${x===pday?" selected":""}>${WD[wkd(x)]} ${x.slice(8)}/${x.slice(5,7)}/${x.slice(0,4)}</option>`).join("")}</select>`;
+    $("sdy").onchange=e=>{pday=e.target.value;render();};}
+  else if(tab==="dia"){ctl.innerHTML=`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}"${m===month?" selected":""}>${mlabel(m)}</option>`).join("")}</select>${dim===3?"":`<select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}"${v===metric?" selected":""}>${l}</option>`).join("")}</select>`}`;
     $("sm").onchange=e=>{month=e.target.value;render();};if($("sx"))$("sx").onchange=e=>{metric=e.target.value;render();};}else ctl.innerHTML="";
   $("tt").textContent=titleFor();
-  $("tbl").innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
+  $("tbl").innerHTML=tab==="prod"?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
+  {const P=tab==="prod";["sd","xp","xi"].forEach(i=>$(i).hidden=P);if(P)$("ex").hidden=true;$("tbl").hidden=P;$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
+  if(tab==="prod"){$("note").innerHTML="Produtividade do dia escolhido, com os filtros ativos (polo, proprietários e EX-ENEM). A variação compara com o dia anterior. <b>INS</b> em azul, <b>APR</b> em violeta, <b>MAT</b> em verde; zero em vermelho claro.";return;}
   $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em azul = INS, em violeta = APR, em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
 function allKeys(){const ps=[...ROS(1,spo())],ok=[];for(const p of ps)for(const o of ROS(0,p))ok.push(p+"||"+o);return {ps,ok};}
