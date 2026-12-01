@@ -300,12 +300,12 @@ function prodCards(){
     let tb="";
     if(it.owners){const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
       tb=`<table class="pt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+it.owners.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+`</tbody></table>`;}
-    return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE DO DIA ${dfull(m.d)}</div><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
+    return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE DO DIA ${dfull(m.d)} · ATUALIZADO EM ${STAMP}</div><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
 }
 const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 function cardPNG(it,m){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),S=2,PAD=20,GAP=10;
-  const title=titleFor().replace(" - PRODUTIVIDADE DO DIA - "+dfull(m.d),""),cardT="PRODUTIVIDADE DO DIA "+dfull(m.d),mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
+  const title=titleFor().replace(" - PRODUTIVIDADE DO DIA - "+dfull(m.d),""),cardT="PRODUTIVIDADE DO DIA "+dfull(m.d)+" · ATUALIZADO EM "+STAMP,mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
   const W=Math.max(680,mm.measureText(title).width+PAD*2),RH=28,TH=100;
   const nrows=it.owners?it.owners.length+1:0;
   const H=PAD+94+TH+34+(it.owners?nrows*RH+14:0)+30;
