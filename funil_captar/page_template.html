@@ -81,7 +81,7 @@ tr.kid td{font-size:13.5px}
 .chk{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
 .chk:has(input:checked){background:var(--acc);border-color:var(--acc);color:#fff}
 .chk input{width:16px;height:16px;accent-color:var(--fg)}
-#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;align-content:start}
 .pc.big{grid-column:1/-1;border-color:var(--mut)}
 .pc h3{margin:0;font-size:14px;letter-spacing:.02em;overflow-wrap:anywhere}
@@ -95,7 +95,11 @@ tr.kid td{font-size:13.5px}
 .tile.ok{background:var(--ok);color:var(--okfg)}
 .tile.z0{background:var(--zero);color:var(--zfg)}
 .pcv{font-size:12.5px;color:var(--mut)}
-.pco{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;min-height:18px}
+.pt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.pt th,.pt td{padding:4px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.pt th{font-size:11px;letter-spacing:.05em;background:var(--hd)}
+.pt th:first-child,.pt td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.pt td.fut{opacity:.6}
 tr.leaf td:first-child{color:var(--mut)}
 tr.leaf td{font-size:13.5px}
 .tg small{font-weight:500}
@@ -281,10 +285,12 @@ function prodCards(){
     let dt="";if(!skip&&!(exp&&mi<2)){const dv=v-pvv;dt=dv>0?"▲ +"+fmt(dv):dv<0?"▼ "+fmt(dv):"= igual";}
     return `<div class="tile ${cls}"><span>${MET[mi]}</span><b>${skip?"–":fmt(v)}</b><small>${dt}</small></div>`;};
   const card=(name,rs,big)=>{const t=dayS(rs,d),p=dayS(rs,pd);
-    const ow=new Map();for(const r of rs)if(r[2]===d){ow.set(r[0],(ow.get(r[0])||0)+r[3]);}
-    let top=null;for(const [o,v] of ow)if(v>0&&(!top||v>top[1]))top=[o,v];
+    let tb="";
+    if(!big){const os=grp(rs,0,name).map(o=>({n:o.label,t:dayS(o.rs,d)})).sort((a,b)=>b.t[0]-a.t[0]||b.t[1]-a.t[1]||b.t[2]-a.t[2]||(a.n<b.n?-1:a.n>b.n?1:0));
+      const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
+      tb=`<table class="pt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+os.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+`</tbody></table>`;}
     const conv=(ex?"INS e APR do dia retirados pelo EX-ENEM":`APR/INS ${pct(t[1],t[0])} · MAT/APR ${pct(t[2],t[1])}`)+` · variação vs ${dl(pd)}`;
-    return `<article class="pc${big?" big":""}"><h3>${esc(name)}</h3><div class="tiles">${tile(0,t[0],p[0])}${tile(1,t[1],p[1])}${tile(2,t[2],p[2])}</div><div class="pcv">${conv}</div><div class="pco">${top&&!ex?"Mais inscrições: "+esc(top[0])+" · "+fmt(top[1]):"&nbsp;"}</div></article>`;};
+    return `<article class="pc${big?" big":""}"><h3>${esc(name)}</h3><div class="tiles">${tile(0,t[0],p[0])}${tile(1,t[1],p[1])}${tile(2,t[2],p[2])}</div><div class="pcv">${conv}</div>${tb}</article>`;};
   const ps=grp(V,1).sort((a,b)=>dayS(b.rs,d)[0]-dayS(a.rs,d)[0]||dayS(b.rs,d)[2]-dayS(a.rs,d)[2]||(a.label<b.label?-1:1));
   return card("TODOS OS POLOS",V,true)+ps.map(p=>card(p.label,p.rs,false)).join("");
 }
@@ -337,7 +343,7 @@ function render(){
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
   {const P=tab==="prod";["sd","xp","xi"].forEach(i=>$(i).hidden=P);if(P)$("ex").hidden=true;$("tbl").hidden=P;$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
-  if(tab==="prod"){$("note").innerHTML="Produtividade do dia escolhido, com os filtros ativos (polo, proprietários e EX-ENEM). A variação compara com o dia anterior. <b>INS</b> em azul, <b>APR</b> em violeta, <b>MAT</b> em verde; zero em vermelho claro.";return;}
+  if(tab==="prod"){$("note").innerHTML="Produtividade do dia escolhido, com os filtros ativos. Cada card traz os proprietários do polo (nomes mantidos mesmo sem movimento no dia) (polo, proprietários e EX-ENEM). A variação compara com o dia anterior. <b>INS</b> em azul, <b>APR</b> em violeta, <b>MAT</b> em verde; zero em vermelho claro.";return;}
   $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em azul = INS, em violeta = APR, em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
 function allKeys(){const ps=[...ROS(1,spo())],ok=[];for(const p of ps)for(const o of ROS(0,p))ok.push(p+"||"+o);return {ps,ok};}
