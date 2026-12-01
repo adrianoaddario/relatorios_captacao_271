@@ -3,9 +3,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 /* Layout: cabeçalho com upload, linha de totais do funil, abas (Proprietário / Mês / Dia) com tabelas densas */
-:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff;--zero:#fde4e4;--zfg:#b42318;--wk:#ffe066;--wkfg:#3d3000;--ok:#c9f0d9;--okfg:#0a5c38}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;color-scheme:dark}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff;--zero:#fde4e4;--zfg:#b42318;--wk:#ffe066;--wkfg:#3d3000;--ok:#c9f0d9;--okfg:#0a5c38;--insbg:#d6e6fb;--insfg:#1a4b94;--aprbg:#e4dcf8;--aprfg:#4a2b9a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -51,6 +51,10 @@ table.h3 tr.kid td{border-top:2px solid var(--mut)}
 table.h3 td.we,table.h3 th.we{border-right:3px solid var(--mut)}
 td.ok{background:var(--ok);color:var(--okfg);font-weight:600}
 tr.tot td.ok{background:var(--ok)}
+td.ci{background:var(--insbg);color:var(--insfg)}
+td.ca{background:var(--aprbg);color:var(--aprfg)}
+tr.tot td.ci{background:var(--insbg)}
+tr.tot td.ca{background:var(--aprbg)}
 th.wk{background:var(--wk);color:var(--wkfg)}
 td.fut{color:var(--mut);opacity:.6}
 td.z0{background:var(--zero);color:var(--zfg)}
@@ -208,6 +212,8 @@ const mk=r=>r[2].slice(0,7);
 const mlabel=k=>MESES[+k.slice(5)-1]+"/"+k.slice(2,4);
 const OPEN=new Set(),OPEN2=new Set();let FORCE=false;
 const lf=(t,n)=>`<span class="ch" data-ind="${n}" style="padding-left:${n}px">${t}</span>`;
+const NZ=["ci","ca","ok"];
+const ZC=(v,i)=>`<td class="${v===0?"z0":NZ[i]}">${fmt(v)}</td>`;
 const ZM=v=>`<td class="${v===0?"z0":"ok"}">${fmt(v)}</td>`;
 const Z=(v,t)=>`<td class="${v===0?"z0":""}">${t==null?fmt(v):t}</td>`;
 function lines(rs){ /* linhas da tabela: {label,rs,lvl,id,kids} */
@@ -222,13 +228,13 @@ function lab(l){ if(l.lvl)return lf(esc(l.label),26);
 const rc=l=>"r"+(l.lvl?" kid":l.id!==undefined?" par":"");
 function tableOwner(){
   let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th></tr></thead><tbody>";
-  for(const l of lines(V)){const [i,a,m]=sum(l.rs);h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>${Z(i)}${Z(a)}${Z(a,pct(a,i))}${ZM(m)}${Z(m,pct(m,a))}${Z(m,pct(m,i))}</tr>`;}
-  const [i,a,m]=sum(V);return h+`<tr class="tot"><td>TOTAL</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td class="${m>0?"ok":""}">${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
+  for(const l of lines(V)){const [i,a,m]=sum(l.rs);h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>${ZC(i,0)}${ZC(a,1)}${Z(a,pct(a,i))}${ZM(m)}${Z(m,pct(m,a))}${Z(m,pct(m,i))}</tr>`;}
+  const [i,a,m]=sum(V);return h+`<tr class="tot"><td>TOTAL</td><td class="${i>0?"ci":""}">${fmt(i)}</td><td class="${a>0?"ca":""}">${fmt(a)}</td><td>${pct(a,i)}</td><td class="${m>0?"ok":""}">${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
 }
 function tableMes(){
   const ms=[...new Set((SCOPE||V).map(mk))].sort();let h="<table class=\"mes\"><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
-  for(const l of lines(V)){h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ms.map(m=>sum(l.rs.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l ":""}${v?(j==2?"ok":""):"z0"}">${fmt(v)}</td>`).join("")).join("")+"</tr>";}
-  h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(V.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l":j==2&&v>0?"ok":""}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
+  for(const l of lines(V)){h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ms.map(m=>sum(l.rs.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l ":""}${v?NZ[j]:"z0"}">${fmt(v)}</td>`).join("")).join("")+"</tr>";}
+  h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(V.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${(j==0?"l ":"")+(v>0?NZ[j]:"")}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
 }
 const MI={ins:3,apr:4,mat:5};
 const WD=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
@@ -243,9 +249,9 @@ function tableDia(){
   const rs0=V.filter(r=>!month||mk(r)===month);const ds=daysOf(month),mxd=maxD(),k=MI[metric];
   let h="<table><thead><tr><th>"+DL()+"</th>"+ds.map(d=>`<th class="${isWk(d)?"wk":""}" title="${WD[wkd(d)]}">${d.slice(8)}/${d.slice(5,7)}</th>`).join("")+"<th class='g'>TOTAL</th></tr></thead><tbody>";
   for(const l of lines(rs0)){const by={};l.rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
-    h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&metric!=="mat"))?`<td class="fut">–</td>`:`<td class="${v?(k===5?"ok":""):"z0"}">${v}</td>`}).join("")+`<td class="l${k===5&&t>0?" ok":""}"><b>${fmt(t)}</b></td></tr>`;}
+    h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&metric!=="mat"))?`<td class="fut">–</td>`:`<td class="${v?NZ[k-3]:"z0"}">${v}</td>`}).join("")+`<td class="l${t>0?" "+NZ[k-3]:""}"><b>${fmt(t)}</b></td></tr>`;}
   const by={};rs0.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
-  return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return (d>mxd||(exenem&&isEnem(d)&&metric!=="mat"))?`<td class="fut">–</td>`:`<td class="${k===5&&(by[d]||0)>0?"ok":""}">${by[d]||0}</td>`}).join("")+`<td class="l${k===5&&t>0?" ok":""}">${fmt(t)}</td></tr></tbody></table>`;
+  return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return (d>mxd||(exenem&&isEnem(d)&&metric!=="mat"))?`<td class="fut">–</td>`:`<td class="${(by[d]||0)>0?NZ[k-3]:""}">${by[d]||0}</td>`}).join("")+`<td class="l${t>0?" "+NZ[k-3]:""}">${fmt(t)}</td></tr></tbody></table>`;
 }
 const MET=["INS","APR","MAT"];
 function tableH3(){
@@ -254,12 +260,12 @@ function tableH3(){
   const rsP=rs=>(tab==="dia"&&month)?rs.filter(r=>mk(r)===month):rs;
   let heads,cellsFor;
   if(tab==="own"){heads=["<th>QTD</th>","<th>% ETAPA ANTERIOR</th>"];
-    cellsFor=(rs,mi)=>{const [i,a,m]=sum(rs);const q=[i,a,m][mi];return (mi===2&&q>0?`<td class="ok">${fmt(q)}</td>`:Z(q))+`<td class="${q===0&&mi>0?"z0":""}">${mi===0?"–":pct(q,mi===1?i:a)}</td>`;};}
+    cellsFor=(rs,mi)=>{const [i,a,m]=sum(rs);const q=[i,a,m][mi];return (q>0?`<td class="${NZ[mi]}">${fmt(q)}</td>`:Z(q))+`<td class="${q===0&&mi>0?"z0":""}">${mi===0?"–":pct(q,mi===1?i:a)}</td>`;};}
   else if(tab==="mes"){heads=ms.map(m=>`<th class="g">${mlabel(m)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
-    cellsFor=(rs,mi)=>{let t=0;return ms.map(m=>{const v=sum(rs.filter(r=>mk(r)===m))[mi];t+=v;return `<td class="l ${v?(mi===2?"ok":""):"z0"}">${fmt(v)}</td>`;}).join("")+`<td class="l${mi===2&&t>0?" ok":""}"><b>${fmt(t)}</b></td>`;};}
+    cellsFor=(rs,mi)=>{let t=0;return ms.map(m=>{const v=sum(rs.filter(r=>mk(r)===m))[mi];t+=v;return `<td class="l ${v?NZ[mi]:"z0"}">${fmt(v)}</td>`;}).join("")+`<td class="l${t>0?" "+NZ[mi]:""}"><b>${fmt(t)}</b></td>`;};}
   else{heads=ds.map(d=>`<th class="${isWk(d)?"wk":""}${wkd(d)===6?" we":""}" title="${WD[wkd(d)]}">${d.slice(8)}/${d.slice(5,7)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
     cellsFor=(rs,mi)=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3+mi]);let t=0;
-      return ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&mi<2))?`<td class="fut${wkd(d)===6?" we":""}">–</td>`:`<td class="${v?(mi===2?"ok":""):"z0"}${wkd(d)===6?" we":""}">${v}</td>`;}).join("")+`<td class="l${mi===2&&t>0?" ok":""}"><b>${fmt(t)}</b></td>`;};}
+      return ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&mi<2))?`<td class="fut${wkd(d)===6?" we":""}">–</td>`:`<td class="${v?NZ[mi]:"z0"}${wkd(d)===6?" we":""}">${v}</td>`;}).join("")+`<td class="l${t>0?" "+NZ[mi]:""}"><b>${fmt(t)}</b></td>`;};}
   const nc=heads.length,blank=tab==="mes"?'<td class="l"></td>'.repeat(nc):tab==="dia"?ds.map(d=>`<td class="${wkd(d)===6?"we":""}"></td>`).join("")+'<td class="l"></td>':'<td></td>'.repeat(nc);
   const chip=rs=>{const [i,a,m]=sum(rsP(rs));return `<small>INS ${fmt(i)} · APR ${fmt(a)} · MAT ${fmt(m)}</small>`;};
   const leaves=(rs,ind)=>MET.map((n,mi)=>`<tr class="leaf"><td>${lf(n,ind)}</td>${cellsFor(rs,mi)}</tr>`).join("");
@@ -293,7 +299,7 @@ function render(){
   $("tbl").innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
-  $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
+  $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em azul = INS, em violeta = APR, em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
 function allKeys(){const ps=[...ROS(1,spo())],ok=[];for(const p of ps)for(const o of ROS(0,p))ok.push(p+"||"+o);return {ps,ok};}
 function allOpen(){const {ps,ok}=allKeys();if(!ps.every(p=>OPEN.has(p)))return false;return dim!==3||ok.every(k=>OPEN2.has(k));}
@@ -344,7 +350,7 @@ function tableImage(t,title){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0)});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0)});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
   const fnt=c=>`${c.th||c.tot||c.par||c.ok?"700":"400"} ${c.th?12:14}px ${FONT}`;
@@ -359,11 +365,11 @@ function tableImage(t,title){
   const X=[PAD];W.forEach((w,i)=>X.push(X[i]+w));const Y0=TH;
   const H3=t.classList.contains("h3");
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
-    x.fillStyle=c.z?C("--zero"):c.ok?C("--ok"):c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
+    x.fillStyle=c.z?C("--zero"):c.ok?C("--ok"):c.ci?C("--insbg"):c.ca?C("--aprbg"):c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
     if(tab==="mes"){if(c.g||c.l){x.fillStyle=C("--mut");x.fillRect(x0,y0,3,h2);}}
     else if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
-    x.fillStyle=c.z?C("--zfg"):c.ok?C("--okfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
+    x.fillStyle=c.z?C("--zfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
     const ty=y0+h2/2+1;
     if(c.first){x.textAlign="left";x.fillText(c.txt,x0+12+c.ind,ty);}
     else if(c.th&&c.cs>1){x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);}
