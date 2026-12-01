@@ -138,7 +138,7 @@ tr.leaf td{font-size:13.5px}
   <button class="tab" role="tab" data-t="dia">Por dia</button>
   <button class="tab" role="tab" data-t="prod">Produtividade do dia</button>
   <div class="ctl"><label class="chk" for="xe"><input type="checkbox" id="xe"> EX-ENEM</label><select id="sp" aria-label="Polo"></select>
-   <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><span id="ctl" class="ctl"></span></div>
+   <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button><span id="ctl" class="ctl"></span></div>
  </div>
  <div class="tt" id="tt"></div>
  <div class="tw" id="tbl"></div>
@@ -275,50 +275,83 @@ function tableDia(){
   return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return (d>mxd||(exenem&&isEnem(d)&&metric!=="mat"))?`<td class="fut">–</td>`:`<td class="${(by[d]||0)>0?NZ[k-3]:""}">${by[d]||0}</td>`}).join("")+`<td class="l${t>0?" "+NZ[k-3]:""}">${fmt(t)}</td></tr></tbody></table>`;
 }
 const MET=["INS","APR","MAT"];
-function prodCards(){
+function prodModel(){
   const mxd=maxD();if(!pday||pday>mxd)pday=mxd;const d=pday;
   const pv=new Date(d+"T00:00:00Z");pv.setUTCDate(pv.getUTCDate()-1);const pd=pv.toISOString().slice(0,10);
   const ex=exenem&&isEnem(d),exp=exenem&&isEnem(pd);
   const dayS=(rs,x)=>sum(rs.filter(r=>r[2]===x));
   const dl=x=>x.slice(8)+"/"+x.slice(5,7);
-  const tile=(mi,v,pvv)=>{const skip=ex&&mi<2,cls=skip?"":v>0?NZ[mi]:"z0";
-    let dt="";if(!skip&&!(exp&&mi<2)){const dv=v-pvv;dt=dv>0?"▲ +"+fmt(dv):dv<0?"▼ "+fmt(dv):"= igual";}
-    return `<div class="tile ${cls}"><span>${MET[mi]}</span><b>${skip?"–":fmt(v)}</b><small>${dt}</small></div>`;};
-  const card=(name,rs,big)=>{const t=dayS(rs,d),p=dayS(rs,pd);
-    let tb="";
-    if(!big){const os=grp(rs,0,name).map(o=>({n:o.label,t:dayS(o.rs,d)})).sort((a,b)=>b.t[0]-a.t[0]||b.t[1]-a.t[1]||b.t[2]-a.t[2]||(a.n<b.n?-1:a.n>b.n?1:0));
-      const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
-      tb=`<table class="pt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+os.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+`</tbody></table>`;}
+  const delta=(mi,v,pvv)=>{if(ex&&mi<2)return null;if(exp&&mi<2)return "";const dv=v-pvv;return dv>0?"▲ +"+fmt(dv):dv<0?"▼ "+fmt(dv):"= igual";};
+  const item=(name,rs,big)=>{const t=dayS(rs,d),p=dayS(rs,pd);
     const conv=(ex?"INS e APR do dia retirados pelo EX-ENEM":`APR/INS ${pct(t[1],t[0])} · MAT/APR ${pct(t[2],t[1])}`)+` · variação vs ${dl(pd)}`;
-    return `<article class="pc${big?" big":""}"><h3>${esc(name)}</h3><div class="tiles">${tile(0,t[0],p[0])}${tile(1,t[1],p[1])}${tile(2,t[2],p[2])}</div><div class="pcv">${conv}</div>${tb}</article>`;};
+    let owners=null;
+    if(!big)owners=grp(rs,0,name).map(o=>({n:o.label,t:dayS(o.rs,d)})).sort((a,b)=>b.t[0]-a.t[0]||b.t[1]-a.t[1]||b.t[2]-a.t[2]||(a.n<b.n?-1:a.n>b.n?1:0));
+    return {name,big,t,p,conv,owners,dl:[0,1,2].map(i=>delta(i,t[i],p[i]))};};
   const ps=grp(V,1).sort((a,b)=>dayS(b.rs,d)[0]-dayS(a.rs,d)[0]||dayS(b.rs,d)[2]-dayS(a.rs,d)[2]||(a.label<b.label?-1:1));
-  return card("TODOS OS POLOS",V,true)+ps.map(p=>card(p.label,p.rs,false)).join("");
+  return {d,pd,ex,items:[item("TODOS OS POLOS",V,true),...ps.map(p=>item(p.label,p.rs,false))]};
 }
-function tableH3(){
-  const open=p=>FORCE||OPEN.has(p),open2=k=>FORCE||OPEN2.has(k);
-  const mxd=maxD(),ms=[...new Set(REC.map(mk))].sort(),ds=daysOf(month);
-  const rsP=rs=>(tab==="dia"&&month)?rs.filter(r=>mk(r)===month):rs;
-  let heads,cellsFor;
-  if(tab==="own"){heads=["<th>QTD</th>","<th>% ETAPA ANTERIOR</th>"];
-    cellsFor=(rs,mi)=>{const [i,a,m]=sum(rs);const q=[i,a,m][mi];return (q>0?`<td class="${NZ[mi]}">${fmt(q)}</td>`:Z(q))+`<td class="${q===0&&mi>0?"z0":""}">${mi===0?"–":pct(q,mi===1?i:a)}</td>`;};}
-  else if(tab==="mes"){heads=ms.map(m=>`<th class="g">${mlabel(m)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
-    cellsFor=(rs,mi)=>{let t=0;return ms.map(m=>{const v=sum(rs.filter(r=>mk(r)===m))[mi];t+=v;return `<td class="l ${v?NZ[mi]:"z0"}">${fmt(v)}</td>`;}).join("")+`<td class="l${t>0?" "+NZ[mi]:""}"><b>${fmt(t)}</b></td>`;};}
-  else{heads=ds.map(d=>`<th class="${isWk(d)?"wk":""}${wkd(d)===6?" we":""}" title="${WD[wkd(d)]}">${d.slice(8)}/${d.slice(5,7)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
-    cellsFor=(rs,mi)=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3+mi]);let t=0;
-      return ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&mi<2))?`<td class="fut${wkd(d)===6?" we":""}">–</td>`:`<td class="${v?NZ[mi]:"z0"}${wkd(d)===6?" we":""}">${v}</td>`;}).join("")+`<td class="l${t>0?" "+NZ[mi]:""}"><b>${fmt(t)}</b></td>`;};}
-  const nc=heads.length,blank=tab==="mes"?'<td class="l"></td>'.repeat(nc):tab==="dia"?ds.map(d=>`<td class="${wkd(d)===6?"we":""}"></td>`).join("")+'<td class="l"></td>':'<td></td>'.repeat(nc);
-  const chip=rs=>{const [i,a,m]=sum(rsP(rs));return `<small>INS ${fmt(i)} · APR ${fmt(a)} · MAT ${fmt(m)}</small>`;};
-  const leaves=(rs,ind)=>MET.map((n,mi)=>`<tr class="leaf"><td>${lf(n,ind)}</td>${cellsFor(rs,mi)}</tr>`).join("");
-  let h=`<table class="h3${tab==="mes"?" mes":""}"><thead><tr><th>${DL()}</th>${heads.join("")}</tr></thead><tbody>`;
-  for(const p of grp(V,1)){
-    h+=`<tr class="par"><td><button class="tg" data-p="${esc(p.label)}" aria-expanded="${open(p.label)}"><i>${open(p.label)?"▾":"▸"}</i>${esc(p.label)} ${chip(p.rs)}</button></td>${blank}</tr>`;
-    if(!open(p.label))continue;
-    for(const o of grp(p.rs,0,p.label)){const k=p.label+"||"+o.label;
-      h+=`<tr class="kid"><td><button class="tg" data-ind="26" style="margin-left:26px" data-o="${esc(k)}" aria-expanded="${open2(k)}"><i>${open2(k)?"▾":"▸"}</i>${esc(o.label)} ${chip(o.rs)}</button></td>${blank}</tr>`;
-      if(open2(k))h+=leaves(o.rs,52);}
+function prodCards(){
+  const m=prodModel(),ex=m.ex;
+  const tile=(it,mi)=>{const v=it.t[mi],skip=ex&&mi<2,cls=skip?"":v>0?NZ[mi]:"z0";
+    return `<div class="tile ${cls}"><span>${MET[mi]}</span><b>${skip?"–":fmt(v)}</b><small>${it.dl[mi]||""}</small></div>`;};
+  return m.items.map(it=>{
+    let tb="";
+    if(it.owners){const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
+      tb=`<table class="pt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+it.owners.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+`</tbody></table>`;}
+    return `<article class="pc${it.big?" big":""}"><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
+}
+const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+function cardPNG(it,m){
+  const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),S=2,PAD=20,GAP=10;
+  const title=titleFor(),mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
+  const W=Math.max(680,mm.measureText(title).width+PAD*2),RH=28,TH=100;
+  const nrows=it.owners?it.owners.length+1:0;
+  const H=PAD+70+TH+34+(it.owners?nrows*RH+14:0)+30;
+  const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const x=cv.getContext("2d");x.scale(S,S);x.textBaseline="middle";
+  const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…";};
+  x.fillStyle=C("--bg");x.fillRect(0,0,W,H);
+  x.textAlign="left";x.fillStyle=C("--mut");x.font=`700 13px ${FONT2}`;x.fillText(title,PAD,PAD+6);
+  x.fillStyle=C("--fg");x.font=`700 22px ${FONT2}`;x.fillText(fit(it.name,W-PAD*2),PAD,PAD+38);
+  const tw=(W-PAD*2-GAP*2)/3,ty=PAD+62,bg=["--insbg","--aprbg","--ok"],fg=["--insfg","--aprfg","--okfg"];
+  for(let i=0;i<3;i++){const x0=PAD+i*(tw+GAP),v=it.t[i],skip=m.ex&&i<2,z=!skip&&v===0;
+    x.fillStyle=skip?C("--hd"):z?C("--zero"):C(bg[i]);x.beginPath();x.roundRect?x.roundRect(x0,ty,tw,TH,10):x.rect(x0,ty,tw,TH);x.fill();
+    x.fillStyle=skip?C("--mut"):z?C("--zfg"):C(fg[i]);
+    x.font=`700 12px ${FONT2}`;x.fillText(MET[i],x0+14,ty+18);
+    x.font=`700 44px ${FONT2}`;x.fillText(skip?"–":fmt(v),x0+14,ty+55);
+    x.font=`12px ${FONT2}`;if(it.dl[i])x.fillText(it.dl[i],x0+14,ty+84);}
+  const cy=ty+TH+22;x.fillStyle=C("--mut");x.font=`13px ${FONT2}`;x.fillText(fit(it.conv,W-PAD*2),PAD,cy);
+  let y=cy+22;
+  if(it.owners){
+    const cw=76,nx=PAD,tx=W-PAD-cw*3;
+    x.fillStyle=C("--hd");x.fillRect(PAD,y,W-PAD*2,RH);x.fillStyle=C("--fg");x.font=`700 11px ${FONT2}`;
+    x.textAlign="left";x.fillText("PROPRIETÁRIO",nx+10,y+RH/2);x.textAlign="right";["INS","APR","MAT"].forEach((n,i)=>x.fillText(n,tx+cw*(i+1)-10,y+RH/2));
+    y+=RH;
+    for(const o of it.owners){
+      x.fillStyle=C("--card");x.fillRect(PAD,y,W-PAD*2,RH);
+      for(let i=0;i<3;i++){const v=o.t[i],skip=m.ex&&i<2,cx=tx+cw*i;
+        if(!skip){x.fillStyle=v>0?C(bg[i]):C("--zero");x.fillRect(cx,y,cw,RH);}
+        x.fillStyle=skip?C("--mut"):v>0?C(fg[i]):C("--zfg");x.font=`13px ${FONT2}`;x.textAlign="right";x.fillText(skip?"–":fmt(v),cx+cw-10,y+RH/2+1);}
+      x.fillStyle=C("--fg");x.font=`13px ${FONT2}`;x.textAlign="left";x.fillText(fit(o.n,tx-nx-20),nx+10,y+RH/2+1);
+      x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(PAD,y+RH-.5);x.lineTo(W-PAD,y+RH-.5);x.stroke();
+      y+=RH;}
+    x.strokeStyle=C("--line");x.strokeRect(PAD-.5,cy+22-.5,W-PAD*2+1,y-(cy+22)+1);
   }
-  h+=MET.map((n,mi)=>`<tr class="tot"><td>TOTAL · ${n}</td>${cellsFor(V,mi).replace(/z0/g,"")}</tr>`).join("");
-  return h+"</tbody></table>";
+  x.fillStyle=C("--mut");x.font=`12px ${FONT2}`;x.textAlign="left";x.fillText("Fonte: "+SRC,PAD,H-16);
+  return new Promise(res=>cv.toBlob(res,"image/png"));
+}
+async function exportCards(){
+  const m=prodModel(),files=[],total=m.items.length;
+  try{
+    for(let i=0;i<total;i++){const it=m.items[i];
+      busy(true,"Gerando imagens dos cards…",it.name+" ("+(i+1)+" de "+total+")",i/total*100);await nap();
+      const blob=await cardPNG(it,m);
+      files.push({name:String(i).padStart(2,"0")+"_"+(it.big?"RESUMO_TODOS_OS_POLOS":safe(it.name))+".png",data:new Uint8Array(await blob.arrayBuffer())});}
+    busy(true,"Compactando o ZIP…","",100);await nap();
+    const zip=zipStore(files),dl=await claude.use("downloads");if(!dl)throw new Error("Download indisponível neste ambiente.");
+    busy(false);await dl.save({filename:"PRODUTIVIDADE_DIA_"+m.d+(exenem?"_EXENEM":"")+(ownSel.size?"_PROPRIETARIOS":"")+".zip",data:zip});
+    setMsg(files.length+" imagens geradas (resumo + "+(total-1)+" polos).");
+  }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar os cards: "+(x&&x.message||x),true);}
+  finally{busy(false);}
 }
 const DL=()=>dim==3?"POLO › PROPRIETÁRIO › ETAPA":dim==2?"POLO › PROPRIETÁRIO":dim?"POLO":"PROPRIETÁRIO";
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -341,7 +374,7 @@ function render(){
   $("tt").textContent=titleFor();
   $("tbl").innerHTML=tab==="prod"?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
-  {const P=tab==="prod";["sd","xp","xi"].forEach(i=>$(i).hidden=P);if(P)$("ex").hidden=true;$("tbl").hidden=P;$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();}
+  {const P=tab==="prod";["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("xc").hidden=!P;if(P)$("ex").hidden=true;$("tbl").hidden=P;$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
   if(tab==="prod"){$("note").innerHTML="Produtividade do dia escolhido, com os filtros ativos. Cada card traz os proprietários do polo (nomes mantidos mesmo sem movimento no dia) (polo, proprietários e EX-ENEM). A variação compara com o dia anterior. <b>INS</b> em azul, <b>APR</b> em violeta, <b>MAT</b> em verde; zero em vermelho claro.";return;}
   $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em azul = INS, em violeta = APR, em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
@@ -426,7 +459,7 @@ function tableImage(t,title){
   return new Promise(res=>cv.toBlob(res,"image/png"));
 }
 const nap=()=>new Promise(r=>setTimeout(r,20));
-function busy(on,tt,s,p){$("busy").hidden=!on;["xi","xp"].forEach(i=>$(i).disabled=on);if(tt)$("bt").textContent=tt;$("bs").textContent=s||"";$("pbi").style.width=(p||0)+"%";}
+function busy(on,tt,s,p){$("busy").hidden=!on;["xi","xp","xc"].forEach(i=>$(i).disabled=on);if(tt)$("bt").textContent=tt;$("bs").textContent=s||"";$("pbi").style.width=(p||0)+"%";}
 const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();return d.querySelector("table");};
 const safe=s=>s.replace(/\/PA - /," ").replace(/[^A-Za-z0-9()_-]+/g,"_").replace(/^_+|_+$/g,"");
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -464,6 +497,7 @@ async function exportZip(){
   }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar imagens: "+(x&&x.message||x),true);}
   finally{V=sv.V;dim=sv.dim;SCOPE=null;FORCE=false;SPOLO=null;busy(false);}
 }
+$("xc").onclick=()=>exportCards();
 $("xi").onclick=async()=>{
   if(dim>=2)return exportZip();
   try{const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
