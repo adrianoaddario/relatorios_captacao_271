@@ -49,6 +49,7 @@ tr.tot td:first-child{background:var(--hd)}
 td.z0{background:var(--zero);color:var(--zfg)}
 tr.tot td.z0{background:var(--zero)}
 td.l{border-left:1px solid var(--line)}
+table.mes td.l,table.mes th.g{border-left:3px solid var(--mut)}
 tr.par td{font-weight:600}
 tr.kid td:first-child{background:var(--card)}
 tr.kid td{font-size:13.5px}
@@ -191,7 +192,7 @@ function tableOwner(){
   const [i,a,m]=sum(V);return h+`<tr class="tot"><td>TOTAL</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
 }
 function tableMes(){
-  const ms=[...new Set((SCOPE||V).map(mk))].sort();let h="<table><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
+  const ms=[...new Set((SCOPE||V).map(mk))].sort();let h="<table class=\"mes\"><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
   for(const l of lines(V)){h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ms.map(m=>sum(l.rs.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l ":""}${v?"":"z0"}">${fmt(v)}</td>`).join("")).join("")+"</tr>";}
   h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(V.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l":""}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
 }
@@ -249,7 +250,7 @@ function tableImage(t,title){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g")});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l")});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
   const fnt=c=>`${c.th||c.tot||c.par||c.first&&c.par?"700":"400"} ${c.th?12:14}px ${FONT}`;
@@ -265,7 +266,8 @@ function tableImage(t,title){
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
     x.fillStyle=c.z?C("--zero"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
-    if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
+    if(tab==="mes"){if(c.g||c.l){x.fillStyle=C("--mut");x.fillRect(x0,y0,3,h2);}}
+    else if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
     x.fillStyle=c.z?C("--zfg"):c.kid&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
     const ty=y0+h2/2+1;
     if(c.first){x.textAlign="left";x.fillText(c.txt,x0+12+(c.kid?26:0),ty);}
