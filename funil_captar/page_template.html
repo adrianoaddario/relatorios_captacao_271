@@ -47,6 +47,13 @@ tr.tot td{font-weight:700;background:var(--hd);position:sticky;bottom:0}
 tr.tot td:first-child{background:var(--hd)}
 td.z{color:var(--mut);opacity:.45}
 td.l{border-left:1px solid var(--line)}
+tr.par td{font-weight:600}
+tr.kid td:first-child{background:var(--card)}
+tr.kid td{font-size:13.5px}
+.ch{padding-left:26px;display:inline-block;color:var(--mut)}
+.tg{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--fg);text-align:left;cursor:pointer;display:inline-flex;gap:8px;align-items:baseline}
+.tg i{font-style:normal;color:var(--acc);width:12px}
+.tg small{color:var(--mut);font-weight:500}
 .note{font-size:12.5px;color:var(--mut);line-height:1.5}
 .note b{color:var(--fg)}
 </style>
@@ -65,7 +72,7 @@ td.l{border-left:1px solid var(--line)}
   <button class="tab" role="tab" data-t="own">Total</button>
   <button class="tab" role="tab" data-t="mes">Por mês</button>
   <button class="tab" role="tab" data-t="dia">Por dia</button>
-  <div class="ctl"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option></select><span id="ctl" class="ctl"></span></div>
+  <div class="ctl"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span></div>
  </div>
  <div class="tw" id="tbl"></div>
  <div class="note" id="note"></div>
@@ -143,27 +150,37 @@ function funnel(){
 }
 const mk=r=>r[2].slice(0,7);
 const mlabel=k=>MESES[+k.slice(5)-1]+"/"+k.slice(2,4);
+const OPEN=new Set();
+function lines(rs){ /* linhas da tabela: {label,rs,lvl,id,kids} */
+  if(dim<2)return owners(rs).map(([o,x])=>({label:o,rs:x,lvl:0}));
+  const out=[];const sv=dim;dim=1;const ps=owners(rs);
+  for(const [p,x] of ps){dim=0;const kids=owners(x);dim=sv;out.push({label:p,rs:x,lvl:0,id:p,kids:kids.length});
+    if(OPEN.has(p))for(const [o,y] of kids)out.push({label:o,rs:y,lvl:1,pid:p});dim=1;}
+  dim=sv;return out;}
+function lab(l){ if(l.lvl)return `<span class="ch">${esc(l.label)}</span>`;
+  if(l.id!==undefined)return `<button class="tg" data-p="${esc(l.id)}" aria-expanded="${OPEN.has(l.id)}"><i>${OPEN.has(l.id)?"▾":"▸"}</i>${esc(l.label)} <small>${l.kids}</small></button>`;
+  return esc(l.label);}
+const rc=l=>"r"+(l.lvl?" kid":l.id!==undefined?" par":"");
 function tableOwner(){
-  const rows=owners(REC);let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th></tr></thead><tbody>";
-  for(const [o,rs] of rows){const [i,a,m]=sum(rs);h+=`<tr><td>${esc(o)}</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr>`;}
+  let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th></tr></thead><tbody>";
+  for(const l of lines(REC)){const [i,a,m]=sum(l.rs);h+=`<tr class="${rc(l)}"><td>${lab(l)}</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr>`;}
   const [i,a,m]=sum(REC);return h+`<tr class="tot"><td>TOTAL</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
 }
 function tableMes(){
   const ms=[...new Set(REC.map(mk))].sort();let h="<table><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
-  const cell=(rs,m)=>sum(rs.filter(r=>mk(r)===m));
-  for(const [o,rs] of owners(REC)){h+=`<tr><td>${esc(o)}</td>`+ms.map(m=>{const s=cell(rs,m);return s.map((v,j)=>`<td class="${j==0?"l ":""}${v?"":"z"}">${fmt(v)}</td>`).join("");}).join("")+"</tr>";}
+  for(const l of lines(REC)){h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ms.map(m=>sum(l.rs.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l ":""}${v?"":"z"}">${fmt(v)}</td>`).join("")).join("")+"</tr>";}
   h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(REC.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l":""}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
 }
 const MI={ins:3,apr:4,mat:5};
 function tableDia(){
   const rs0=REC.filter(r=>!month||mk(r)===month);const ds=[...new Set(rs0.map(r=>r[2]))].sort();const k=MI[metric];
   let h="<table><thead><tr><th>"+DL()+"</th>"+ds.map(d=>`<th>${d.slice(8)}/${d.slice(5,7)}</th>`).join("")+"<th class='g'>TOTAL</th></tr></thead><tbody>";
-  for(const [o,rs] of owners(rs0)){const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
-    h+=`<tr><td>${esc(o)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return `<td class="${v?"":"z"}">${v}</td>`}).join("")+`<td class="l"><b>${fmt(t)}</b></td></tr>`;}
+  for(const l of lines(rs0)){const by={};l.rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
+    h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return `<td class="${v?"":"z"}">${v}</td>`}).join("")+`<td class="l"><b>${fmt(t)}</b></td></tr>`;}
   const by={};rs0.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
   return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return `<td>${by[d]||0}</td>`}).join("")+`<td class="l">${fmt(t)}</td></tr></tbody></table>`;
 }
-const DL=()=>dim?"POLO":"PROPRIETÁRIO";
+const DL=()=>dim==2?"POLO › PROPRIETÁRIO":dim?"POLO":"PROPRIETÁRIO";
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
   $("sd").value=dim;
@@ -174,8 +191,11 @@ function render(){
   if(tab==="dia"){ctl.innerHTML=`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}"${m===month?" selected":""}>${mlabel(m)}</option>`).join("")}</select><select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}"${v===metric?" selected":""}>${l}</option>`).join("")}</select>`;
     $("sm").onchange=e=>{month=e.target.value;render();};$("sx").onchange=e=>{metric=e.target.value;render();};}else ctl.innerHTML="";
   $("tbl").innerHTML=tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
+  $("ex").hidden=dim!==2;const pol=[...new Set(REC.map(r=>r[1]))];$("ex").textContent=OPEN.size>=pol.length?"Recolher tudo":"Expandir tudo";
+  document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const p=b.dataset.p;OPEN.has(p)?OPEN.delete(p):OPEN.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
   $("note").innerHTML="<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
+$("ex").onclick=()=>{const pol=[...new Set(REC.map(r=>r[1]))];if(OPEN.size>=pol.length)OPEN.clear();else pol.forEach(p=>OPEN.add(p));render();};
 $("sd").onchange=e=>{dim=+e.target.value;render();};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
 render();
