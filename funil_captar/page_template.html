@@ -76,7 +76,7 @@ tr.kid td{font-size:13.5px}
   <button class="tab" role="tab" data-t="own">Total</button>
   <button class="tab" role="tab" data-t="mes">Por mês</button>
   <button class="tab" role="tab" data-t="dia">Por dia</button>
-  <div class="ctl"><select id="sp" aria-label="Polo"></select><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar tabela</button><span id="ctl" class="ctl"></span></div>
+  <div class="ctl"><select id="sp" aria-label="Polo"></select><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><span id="ctl" class="ctl"></span></div>
  </div>
  <div class="tt" id="tt"></div>
  <div class="tw" id="tbl"></div>
@@ -228,6 +228,47 @@ function aoa(recs,ls,name,ms,ds,title){
   ws["!cols"]=[{wch:44},...head.slice(1).map(()=>({wch:11}))];return ws;
 }
 const sname=(p,used)=>{let s=p.replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ").slice(0,31),n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
+const fbase=()=>"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA_"+metric.toUpperCase()+(month?"_"+month:"")}[tab])+"_"+["PROPRIETARIO","POLO","POLO_PROPRIETARIO"][dim]+(polo?"_FILTRADO":"");
+function tableImage(){
+  const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
+  const t=$("tbl").querySelector("table"),S=2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const m=document.createElement("canvas").getContext("2d");
+  const cells=[],occ={};let nc=0;
+  [...t.rows].forEach((tr,ri)=>{let ci=0;const cls=tr.className;
+    [...tr.cells].forEach(td=>{while(occ[ri+","+ci])ci++;
+      const cspan=td.colSpan||1,rspan=td.rowSpan||1;
+      for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
+      let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g")});
+      ci+=cspan;nc=Math.max(nc,ci);});});
+  const nr=t.rows.length,W=new Array(nc).fill(60);
+  const fnt=c=>`${c.th||c.tot||c.par||c.first&&c.par?"700":"400"} ${c.th?12:14}px ${FONT}`;
+  cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+(c.kid?26:0);const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
+  const RH=30,PAD=20,TH=64,tw=W.reduce((a,b)=>a+b,0);
+  m.font=`700 16px ${FONT}`;const titleW=m.measureText(titleFor()).width;
+  const width=Math.max(tw,titleW)+PAD*2,height=TH+nr*RH+PAD+16;
+  const cv=document.createElement("canvas");cv.width=width*S;cv.height=height*S;const x=cv.getContext("2d");x.scale(S,S);
+  x.fillStyle=C("--bg");x.fillRect(0,0,width,height);
+  x.fillStyle=C("--fg");x.font=`700 16px ${FONT}`;x.textBaseline="middle";x.textAlign="left";x.fillText(titleFor(),PAD,PAD+8);
+  x.fillStyle=C("--mut");x.font=`12px ${FONT}`;x.fillText("Fonte: "+SRC,PAD,PAD+30);
+  const X=[PAD];W.forEach((w,i)=>X.push(X[i]+w));const Y0=TH;
+  cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
+    x.fillStyle=c.z?C("--zero"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
+    x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
+    if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
+    x.fillStyle=c.z?C("--zfg"):c.kid&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
+    const ty=y0+h2/2+1;
+    if(c.first){x.textAlign="left";x.fillText(c.txt,x0+12+(c.kid?26:0),ty);}
+    else if(c.th&&c.cs>1){x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);}
+    else{x.textAlign="right";x.fillText(c.txt,x0+w-12,ty);}});
+  x.strokeStyle=C("--line");x.strokeRect(PAD-.5,Y0-.5,tw+1,nr*RH+1);
+  return new Promise(res=>cv.toBlob(res,"image/png"));
+}
+$("xi").onclick=async()=>{
+  try{const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
+    const blob=await tableImage();await dl.save({filename:fbase()+".png",data:blob});
+  }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar imagem: "+(x&&x.message||x),true);}
+};
 $("xp").onclick=async()=>{
   try{
     const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
@@ -238,8 +279,7 @@ $("xp").onclick=async()=>{
     else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor()),"RESUMO POLOS");
       for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,aoa(p.rs,grp(p.rs,0),"PROPRIETÁRIO",ms,ds,titleFor(p.label)),sname(p.label,used));}
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
-    const nm={own:"TOTAL",mes:"MES",dia:"DIA_"+metric.toUpperCase()+(month?"_"+month:"")}[tab];
-    await dl.save({filename:"FUNIL_"+nm+"_"+["PROPRIETARIO","POLO","POLO_PROPRIETARIO"][dim]+(polo?"_FILTRADO":"")+".xlsx",data:new Blob([buf])});
+        await dl.save({filename:fbase()+".xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar: "+(x&&x.message||x),true);}
 };
 $("sd").onchange=e=>{dim=+e.target.value;render();};
