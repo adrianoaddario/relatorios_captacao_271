@@ -28,12 +28,13 @@ input[type=file]{display:none}
 .bar{height:26px;border-radius:5px;min-width:3px}
 .fr span{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
 .fr small{color:var(--mut)}
+.tabs .ctl:first-of-type{margin-left:auto}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .tab{border-radius:8px;padding:8px 14px}
 .tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected=true]{color:#0e1116}}
 :root[data-theme="dark"] .tab[aria-selected=true]{color:#0e1116}
-.ctl{display:flex;gap:10px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 select{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:70vh}
 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
@@ -61,10 +62,10 @@ td.l{border-left:1px solid var(--line)}
  <div id="msg" class="msg" hidden></div>
  <div class="funnel" id="fun"></div>
  <div class="tabs" role="tablist">
-  <button class="tab" role="tab" data-t="own">Por proprietário</button>
-  <button class="tab" role="tab" data-t="mes">Proprietário × mês</button>
-  <button class="tab" role="tab" data-t="dia">Proprietário × dia</button>
-  <div class="ctl" id="ctl"></div>
+  <button class="tab" role="tab" data-t="own">Total</button>
+  <button class="tab" role="tab" data-t="mes">Por mês</button>
+  <button class="tab" role="tab" data-t="dia">Por dia</button>
+  <div class="ctl"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option></select><span id="ctl" class="ctl"></span></div>
  </div>
  <div class="tw" id="tbl"></div>
  <div class="note" id="note"></div>
@@ -73,7 +74,7 @@ td.l{border-left:1px solid var(--line)}
 const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/PA - I(1051521)U","ALTAMIRA/PA - I(29110232)P-DP","ANANINDEUA/PA","BARCARENA/PA - I(1051526)U","BELEM/PA - III(3416206)U","CAMETA/PA - I(1051541)A","IGARAPE MIRI/PA - I(11109384)U","NOVO REPARTIMENTO/PA - I(11088999)U","TAILANDIA/PA - I(1051708)U","TUCURUI/PA - I(1051620)U","TUCURUI/PA - I(29111022)U-DP","URUARA/PA - I(11108769)U"];
 const UMAP={"ALTAMIRA/PA - I(29110232)P-DP":"ALTAMIRA/PA - I(1051521)U","ANANINDEUA/PA":"BELEM/PA - III(3416206)U","TUCURUI/PA - I(29111022)U-DP":"TUCURUI/PA - I(1051620)U"};
 const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
-let REC=__DATA__; /* [owner, 'YYYY-MM-DD', ins, apr, mat] */
+let REC=__DATA__; /* [owner, polo, 'YYYY-MM-DD', ins, apr, mat] */
 let SRC=__SRC__, ROWS=null, HDR=null, tab="own", metric="ins", month="";
 const $=id=>document.getElementById(id);
 const norm=s=>String(s==null?"":s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
@@ -101,8 +102,8 @@ function process(rows,H){
     const d=serial(r[c.di]); if(!d){semData++;continue;}
     const st=norm(r[c.st]); const apr=["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st)?1:0;
     const mat=(r[c.dm]!=null&&r[c.dm]!=="")?1:0;
-    const k=norm(r[c.ow]||"(SEM OWNER)")+"|"+iso(d);
-    const a=agg.get(k)||[norm(r[c.ow]||"(SEM OWNER)"),iso(d),0,0,0]; a[2]++;a[3]+=apr;a[4]+=mat; agg.set(k,a);
+    const ow=norm(r[c.ow]||"(SEM OWNER)"),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
+    const a=agg.get(k)||[ow,po,iso(d),0,0,0]; a[3]++;a[4]+=apr;a[5]+=mat; agg.set(k,a);
   }
   return {keep,rec:[...agg.values()],semData};
 }
@@ -126,43 +127,46 @@ $("dl").addEventListener("click",async()=>{
     const dl=await claude.use("downloads"); if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HDR,...ROWS]),"DADOS");
-    const T=[["PROPRIETARIO","DATA","INS","APR","MAT"],...REC.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:1)];
+    const T=[["PROPRIETARIO","POLO","DATA","INS","APR","MAT"],...REC.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[2]<b[2]?-1:1)];
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(T),"FUNIL_OWNER_DIA");
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
 });
-function sum(rs){return rs.reduce((a,r)=>[a[0]+r[2],a[1]+r[3],a[2]+r[4]],[0,0,0]);}
-function owners(rs){const m=new Map();for(const r of rs){const a=m.get(r[0])||[];a.push(r);m.set(r[0],a);}return [...m.entries()].sort((a,b)=>sum(b[1])[0]-sum(a[1])[0]);}
+let dim=0; /* 0=proprietário 1=polo */
+function sum(rs){return rs.reduce((a,r)=>[a[0]+r[3],a[1]+r[4],a[2]+r[5]],[0,0,0]);}
+function owners(rs){const m=new Map();for(const r of rs){const a=m.get(r[dim])||[];a.push(r);m.set(r[dim],a);}return [...m.entries()].sort((a,b)=>sum(b[1])[0]-sum(a[1])[0]);}
 function funnel(){
   const [i,a,m]=sum(REC),mx=Math.max(i,1);
   const row=(n,v,col,ex)=>`<div class="fr"><b>${n}</b><div><div class="bar" style="width:${Math.max(v/mx*100,.4)}%;background:var(${col})"></div></div><span>${fmt(v)} <small>${ex}</small></span></div>`;
   $("fun").innerHTML=row("INS",i,"--ins","")+row("APR",a,"--apr",pct(a,i)+" de INS")+row("MAT",m,"--mat",pct(m,a)+" de APR · "+pct(m,i)+" de INS");
 }
-const mk=r=>r[1].slice(0,7);
+const mk=r=>r[2].slice(0,7);
 const mlabel=k=>MESES[+k.slice(5)-1]+"/"+k.slice(2,4);
 function tableOwner(){
-  const rows=owners(REC);let h="<table><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th></tr></thead><tbody>";
+  const rows=owners(REC);let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th></tr></thead><tbody>";
   for(const [o,rs] of rows){const [i,a,m]=sum(rs);h+=`<tr><td>${esc(o)}</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr>`;}
   const [i,a,m]=sum(REC);return h+`<tr class="tot"><td>TOTAL</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
 }
 function tableMes(){
-  const ms=[...new Set(REC.map(mk))].sort();let h="<table><thead><tr><th rowspan=2>PROPRIETÁRIO</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
+  const ms=[...new Set(REC.map(mk))].sort();let h="<table><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
   const cell=(rs,m)=>sum(rs.filter(r=>mk(r)===m));
   for(const [o,rs] of owners(REC)){h+=`<tr><td>${esc(o)}</td>`+ms.map(m=>{const s=cell(rs,m);return s.map((v,j)=>`<td class="${j==0?"l ":""}${v?"":"z"}">${fmt(v)}</td>`).join("");}).join("")+"</tr>";}
   h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(REC.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l":""}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
 }
-const MI={ins:2,apr:3,mat:4};
+const MI={ins:3,apr:4,mat:5};
 function tableDia(){
-  const rs0=REC.filter(r=>!month||mk(r)===month);const ds=[...new Set(rs0.map(r=>r[1]))].sort();const k=MI[metric];
-  let h="<table><thead><tr><th>PROPRIETÁRIO</th>"+ds.map(d=>`<th>${d.slice(8)}/${d.slice(5,7)}</th>`).join("")+"<th class='g'>TOTAL</th></tr></thead><tbody>";
-  for(const [o,rs] of owners(rs0)){const by={};rs.forEach(r=>by[r[1]]=(by[r[1]]||0)+r[k]);let t=0;
+  const rs0=REC.filter(r=>!month||mk(r)===month);const ds=[...new Set(rs0.map(r=>r[2]))].sort();const k=MI[metric];
+  let h="<table><thead><tr><th>"+DL()+"</th>"+ds.map(d=>`<th>${d.slice(8)}/${d.slice(5,7)}</th>`).join("")+"<th class='g'>TOTAL</th></tr></thead><tbody>";
+  for(const [o,rs] of owners(rs0)){const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
     h+=`<tr><td>${esc(o)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return `<td class="${v?"":"z"}">${v}</td>`}).join("")+`<td class="l"><b>${fmt(t)}</b></td></tr>`;}
-  const by={};rs0.forEach(r=>by[r[1]]=(by[r[1]]||0)+r[k]);let t=0;
+  const by={};rs0.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
   return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return `<td>${by[d]||0}</td>`}).join("")+`<td class="l">${fmt(t)}</td></tr></tbody></table>`;
 }
+const DL=()=>dim?"POLO":"PROPRIETÁRIO";
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function render(){
+  $("sd").value=dim;
   $("src").textContent="Fonte: "+SRC+" · Graduação, 11 polos válidos, sem “Não Integrado” · datas pela Data Inscrição";
   funnel();
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
@@ -172,6 +176,7 @@ function render(){
   $("tbl").innerHTML=tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   $("note").innerHTML="<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
+$("sd").onchange=e=>{dim=+e.target.value;render();};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
 render();
 </script>
