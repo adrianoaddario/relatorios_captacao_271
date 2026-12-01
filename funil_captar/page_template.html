@@ -84,6 +84,7 @@ tr.kid td{font-size:13.5px}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;align-content:start}
 .pc.big{grid-column:1/-1;border-color:var(--mut)}
+.pct{font-size:12px;font-weight:700;letter-spacing:.07em;color:var(--acc)}
 .pc h3{margin:0;font-size:14px;letter-spacing:.02em;overflow-wrap:anywhere}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tile{border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:0;background:var(--hd);color:var(--fg)}
@@ -290,6 +291,7 @@ function prodModel(){
   const ps=grp(V,1).sort((a,b)=>dayS(b.rs,d)[0]-dayS(a.rs,d)[0]||dayS(b.rs,d)[2]-dayS(a.rs,d)[2]||(a.label<b.label?-1:1));
   return {d,pd,ex,items:[item("TODOS OS POLOS",V,true),...ps.map(p=>item(p.label,p.rs,false))]};
 }
+const dfull=x=>x.slice(8)+"/"+x.slice(5,7)+"/"+x.slice(0,4);
 function prodCards(){
   const m=prodModel(),ex=m.ex;
   const tile=(it,mi)=>{const v=it.t[mi],skip=ex&&mi<2,cls=skip?"":v>0?NZ[mi]:"z0";
@@ -298,21 +300,22 @@ function prodCards(){
     let tb="";
     if(it.owners){const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
       tb=`<table class="pt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+it.owners.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+`</tbody></table>`;}
-    return `<article class="pc${it.big?" big":""}"><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
+    return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE DO DIA ${dfull(m.d)}</div><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
 }
 const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 function cardPNG(it,m){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),S=2,PAD=20,GAP=10;
-  const title=titleFor(),mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
+  const title=titleFor().replace(" - PRODUTIVIDADE DO DIA - "+dfull(m.d),""),cardT="PRODUTIVIDADE DO DIA "+dfull(m.d),mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
   const W=Math.max(680,mm.measureText(title).width+PAD*2),RH=28,TH=100;
   const nrows=it.owners?it.owners.length+1:0;
-  const H=PAD+70+TH+34+(it.owners?nrows*RH+14:0)+30;
+  const H=PAD+94+TH+34+(it.owners?nrows*RH+14:0)+30;
   const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const x=cv.getContext("2d");x.scale(S,S);x.textBaseline="middle";
   const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…";};
   x.fillStyle=C("--bg");x.fillRect(0,0,W,H);
   x.textAlign="left";x.fillStyle=C("--mut");x.font=`700 13px ${FONT2}`;x.fillText(title,PAD,PAD+6);
-  x.fillStyle=C("--fg");x.font=`700 22px ${FONT2}`;x.fillText(fit(it.name,W-PAD*2),PAD,PAD+38);
-  const tw=(W-PAD*2-GAP*2)/3,ty=PAD+62,bg=["--insbg","--aprbg","--ok"],fg=["--insfg","--aprfg","--okfg"];
+  x.fillStyle=C("--acc");x.font=`700 15px ${FONT2}`;x.fillText(cardT,PAD,PAD+34);
+  x.fillStyle=C("--fg");x.font=`700 22px ${FONT2}`;x.fillText(fit(it.name,W-PAD*2),PAD,PAD+62);
+  const tw=(W-PAD*2-GAP*2)/3,ty=PAD+86,bg=["--insbg","--aprbg","--ok"],fg=["--insfg","--aprfg","--okfg"];
   for(let i=0;i<3;i++){const x0=PAD+i*(tw+GAP),v=it.t[i],skip=m.ex&&i<2,z=!skip&&v===0;
     x.fillStyle=skip?C("--hd"):z?C("--zero"):C(bg[i]);x.beginPath();x.roundRect?x.roundRect(x0,ty,tw,TH,10):x.rect(x0,ty,tw,TH);x.fill();
     x.fillStyle=skip?C("--mut"):z?C("--zfg"):C(fg[i]);
