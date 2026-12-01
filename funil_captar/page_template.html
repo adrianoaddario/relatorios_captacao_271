@@ -261,7 +261,6 @@ function tableH3(){
   for(const p of grp(V,1)){
     h+=`<tr class="par"><td><button class="tg" data-p="${esc(p.label)}" aria-expanded="${open(p.label)}"><i>${open(p.label)?"▾":"▸"}</i>${esc(p.label)} ${chip(p.rs)}</button></td>${blank}</tr>`;
     if(!open(p.label))continue;
-    h+=leaves(p.rs,26);
     for(const o of grp(p.rs,0,p.label)){const k=p.label+"||"+o.label;
       h+=`<tr class="kid"><td><button class="tg" data-ind="26" style="margin-left:26px" data-o="${esc(k)}" aria-expanded="${open2(k)}"><i>${open2(k)?"▾":"▸"}</i>${esc(o.label)} ${chip(o.rs)}</button></td>${blank}</tr>`;
       if(open2(k))h+=leaves(o.rs,52);}
@@ -312,8 +311,7 @@ function aoa3(rs0,ms,ds,title,sp){
   else if(tab==="mes"){hd=[...ms.map(mlabel),"TOTAL"];vals=(rs,mi)=>{const v=ms.map(m=>sum(rs.filter(r=>mk(r)===m))[mi]);return [...v,v.reduce((a,b)=>a+b,0)];};}
   else{hd=[...ds.map(d=>d.slice(8)+"/"+d.slice(5,7)+" "+WD[wkd(d)]),"TOTAL"];vals=(rs,mi)=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3+mi]);const v=ds.map(d=>by[d]||0);return [...v,v.reduce((a,b)=>a+b,0)];};}
   const rows=[[title],["PROPRIETÁRIO","ETAPA",...hd]];
-  for(let mi=0;mi<3;mi++)rows.push(["TOTAL DO POLO",MET[mi],...vals(rs0,mi)]);
-  for(const o of grp(rs0,0,sp))for(let mi=0;mi<3;mi++)rows.push([o.label,MET[mi],...vals(o.rs,mi)]);
+    for(const o of grp(rs0,0,sp))for(let mi=0;mi<3;mi++)rows.push([o.label,MET[mi],...vals(o.rs,mi)]);
   const ws=XLSX.utils.aoa_to_sheet(rows);
   if(tab==="own")for(let i=2;i<rows.length;i++){const x=ws[XLSX.utils.encode_cell({r:i,c:3})];if(x&&x.t==="n")x.z="0.0%";}
   ws["!cols"]=[{wch:44},{wch:8},...hd.map(()=>({wch:11}))];return ws;
