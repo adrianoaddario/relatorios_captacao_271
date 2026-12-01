@@ -1,0 +1,177 @@
+<title>Funil Captação 27.2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* Layout: cabeçalho com upload, linha de totais do funil, abas (Proprietário / Mês / Dia) com tabelas densas */
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:24px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.top{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
+.sub{color:var(--mut);font-size:13px;margin-top:4px;min-width:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button,.file{font:inherit;font-weight:600;font-size:14px;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.file.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .file.pri{color:#0e1116}}
+:root[data-theme="dark"] .file.pri{color:#0e1116}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=file]{display:none}
+.msg{font-size:13px;padding:8px 12px;border-radius:8px;background:var(--hot)}
+.msg.err{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.funnel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.fr{display:grid;grid-template-columns:70px 1fr 150px;gap:12px;align-items:center}
+.fr b{font-size:13px;letter-spacing:.06em}
+.bar{height:26px;border-radius:5px;min-width:3px}
+.fr span{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.fr small{color:var(--mut)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.tab{border-radius:8px;padding:8px 14px}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected=true]{color:#0e1116}}
+:root[data-theme="dark"] .tab[aria-selected=true]{color:#0e1116}
+.ctl{display:flex;gap:10px;margin-left:auto;align-items:center;flex-wrap:wrap}
+select{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:70vh}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--hd);position:sticky;top:0;z-index:2;font-size:12px;letter-spacing:.04em;font-weight:700}
+th.g{text-align:center;border-left:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;border-right:1px solid var(--line)}
+th:first-child{background:var(--hd);z-index:3}
+tr.tot td{font-weight:700;background:var(--hd);position:sticky;bottom:0}
+tr.tot td:first-child{background:var(--hd)}
+td.z{color:var(--mut);opacity:.45}
+td.l{border-left:1px solid var(--line)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.5}
+.note b{color:var(--fg)}
+</style>
+<div class="wrap">
+ <div class="top">
+  <div><h1>Funil de captação 27.2</h1><div class="sub" id="src"></div></div>
+  <div class="btns">
+   <label class="file pri" for="up" tabindex="0" id="uplbl">Subir planilha atualizada</label>
+   <input id="up" type="file" accept=".xlsx,.xls">
+   <button id="dl" disabled title="Disponível depois de subir uma planilha">Baixar planilha tratada</button>
+  </div>
+ </div>
+ <div id="msg" class="msg" hidden></div>
+ <div class="funnel" id="fun"></div>
+ <div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-t="own">Por proprietário</button>
+  <button class="tab" role="tab" data-t="mes">Proprietário × mês</button>
+  <button class="tab" role="tab" data-t="dia">Proprietário × dia</button>
+  <div class="ctl" id="ctl"></div>
+ </div>
+ <div class="tw" id="tbl"></div>
+ <div class="note" id="note"></div>
+</div>
+<script>
+const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/PA - I(1051521)U","ALTAMIRA/PA - I(29110232)P-DP","ANANINDEUA/PA","BARCARENA/PA - I(1051526)U","BELEM/PA - III(3416206)U","CAMETA/PA - I(1051541)A","IGARAPE MIRI/PA - I(11109384)U","NOVO REPARTIMENTO/PA - I(11088999)U","TAILANDIA/PA - I(1051708)U","TUCURUI/PA - I(1051620)U","TUCURUI/PA - I(29111022)U-DP","URUARA/PA - I(11108769)U"];
+const UMAP={"ALTAMIRA/PA - I(29110232)P-DP":"ALTAMIRA/PA - I(1051521)U","ANANINDEUA/PA":"BELEM/PA - III(3416206)U","TUCURUI/PA - I(29111022)U-DP":"TUCURUI/PA - I(1051620)U"};
+const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+let REC=__DATA__; /* [owner, 'YYYY-MM-DD', ins, apr, mat] */
+let SRC=__SRC__, ROWS=null, HDR=null, tab="own", metric="ins", month="";
+const $=id=>document.getElementById(id);
+const norm=s=>String(s==null?"":s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
+const fmt=n=>n.toLocaleString("pt-BR");
+const pct=(a,b)=>b?(a/b*100).toFixed(1).replace(".",",")+"%":"–";
+function serial(v){ if(v==null||v==="")return null;
+  if(typeof v==="number"){return new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5);}
+  if(v instanceof Date)return new Date(Date.UTC(v.getFullYear(),v.getMonth(),v.getDate()));
+  const s=String(v).trim(); let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m)return new Date(Date.UTC(+m[1],m[2]-1,+m[3]));
+  m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if(m)return new Date(Date.UTC(+m[3],m[2]-1,+m[1])); return null;}
+const iso=d=>d.toISOString().slice(0,10);
+function process(rows,H){
+  const col=n=>H.findIndex(h=>norm(h).startsWith(norm(n)));
+  const c={niv:col("Nível acadêmico"),st:col("Status inscrição"),un:col("Unidade"),ow:col("Owner"),di:col("Data Inscrição"),dm:col("Data da Matrícula")};
+  for(const k in c) if(c[k]<0) throw new Error("Coluna não encontrada: "+k);
+  const keep=[]; const agg=new Map(); let semData=0;
+  const tech=3;
+  for(const r of rows){
+    if(norm(r[c.niv])!=="GRADUACAO")continue;
+    if(norm(r[c.st]).includes("INTEGRADO"))continue;
+    const un=norm(r[c.un]); if(!UNITS.some(u=>norm(u)===un))continue;
+    const row=r.map((v,i)=>(i>=tech&&typeof v==="string")?v.toUpperCase():v);
+    const orig=UNITS.find(u=>norm(u)===un); row[c.un]=UMAP[orig]||orig;
+    keep.push(row);
+    const d=serial(r[c.di]); if(!d){semData++;continue;}
+    const st=norm(r[c.st]); const apr=["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st)?1:0;
+    const mat=(r[c.dm]!=null&&r[c.dm]!=="")?1:0;
+    const k=norm(r[c.ow]||"(SEM OWNER)")+"|"+iso(d);
+    const a=agg.get(k)||[norm(r[c.ow]||"(SEM OWNER)"),iso(d),0,0,0]; a[2]++;a[3]+=apr;a[4]+=mat; agg.set(k,a);
+  }
+  return {keep,rec:[...agg.values()],semData};
+}
+function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
+$("up").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f)return; setMsg("Lendo "+f.name+"…");
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
+    const ws=wb.Sheets[wb.SheetNames[0]]; const all=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+    HDR=all[0]; const out=process(all.slice(1),HDR);
+    ROWS=out.keep; REC=out.rec; SRC=f.name; $("dl").disabled=false;
+    setMsg(fmt(all.length-1)+" linhas lidas, "+fmt(out.keep.length)+" depois dos filtros."+(out.semData?" "+out.semData+" sem Data Inscrição ficaram de fora das visões por data.":""));
+    month=""; render();
+  }catch(x){setMsg("Não consegui processar: "+x.message,true);}
+  e.target.value="";
+});
+$("uplbl").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("up").click();}});
+$("dl").addEventListener("click",async()=>{
+  if(!ROWS)return;
+  try{
+    const dl=await claude.use("downloads"); if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HDR,...ROWS]),"DADOS");
+    const T=[["PROPRIETARIO","DATA","INS","APR","MAT"],...REC.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:1)];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(T),"FUNIL_OWNER_DIA");
+    const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
+    await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
+  }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
+});
+function sum(rs){return rs.reduce((a,r)=>[a[0]+r[2],a[1]+r[3],a[2]+r[4]],[0,0,0]);}
+function owners(rs){const m=new Map();for(const r of rs){const a=m.get(r[0])||[];a.push(r);m.set(r[0],a);}return [...m.entries()].sort((a,b)=>sum(b[1])[0]-sum(a[1])[0]);}
+function funnel(){
+  const [i,a,m]=sum(REC),mx=Math.max(i,1);
+  const row=(n,v,col,ex)=>`<div class="fr"><b>${n}</b><div><div class="bar" style="width:${Math.max(v/mx*100,.4)}%;background:var(${col})"></div></div><span>${fmt(v)} <small>${ex}</small></span></div>`;
+  $("fun").innerHTML=row("INS",i,"--ins","")+row("APR",a,"--apr",pct(a,i)+" de INS")+row("MAT",m,"--mat",pct(m,a)+" de APR · "+pct(m,i)+" de INS");
+}
+const mk=r=>r[1].slice(0,7);
+const mlabel=k=>MESES[+k.slice(5)-1]+"/"+k.slice(2,4);
+function tableOwner(){
+  const rows=owners(REC);let h="<table><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th></tr></thead><tbody>";
+  for(const [o,rs] of rows){const [i,a,m]=sum(rs);h+=`<tr><td>${esc(o)}</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr>`;}
+  const [i,a,m]=sum(REC);return h+`<tr class="tot"><td>TOTAL</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
+}
+function tableMes(){
+  const ms=[...new Set(REC.map(mk))].sort();let h="<table><thead><tr><th rowspan=2>PROPRIETÁRIO</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
+  const cell=(rs,m)=>sum(rs.filter(r=>mk(r)===m));
+  for(const [o,rs] of owners(REC)){h+=`<tr><td>${esc(o)}</td>`+ms.map(m=>{const s=cell(rs,m);return s.map((v,j)=>`<td class="${j==0?"l ":""}${v?"":"z"}">${fmt(v)}</td>`).join("");}).join("")+"</tr>";}
+  h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(REC.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l":""}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
+}
+const MI={ins:2,apr:3,mat:4};
+function tableDia(){
+  const rs0=REC.filter(r=>!month||mk(r)===month);const ds=[...new Set(rs0.map(r=>r[1]))].sort();const k=MI[metric];
+  let h="<table><thead><tr><th>PROPRIETÁRIO</th>"+ds.map(d=>`<th>${d.slice(8)}/${d.slice(5,7)}</th>`).join("")+"<th class='g'>TOTAL</th></tr></thead><tbody>";
+  for(const [o,rs] of owners(rs0)){const by={};rs.forEach(r=>by[r[1]]=(by[r[1]]||0)+r[k]);let t=0;
+    h+=`<tr><td>${esc(o)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return `<td class="${v?"":"z"}">${v}</td>`}).join("")+`<td class="l"><b>${fmt(t)}</b></td></tr>`;}
+  const by={};rs0.forEach(r=>by[r[1]]=(by[r[1]]||0)+r[k]);let t=0;
+  return h+`<tr class="tot"><td>TOTAL</td>`+ds.map(d=>{t+=by[d]||0;return `<td>${by[d]||0}</td>`}).join("")+`<td class="l">${fmt(t)}</td></tr></tbody></table>`;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){
+  $("src").textContent="Fonte: "+SRC+" · Graduação, 11 polos válidos, sem “Não Integrado” · datas pela Data Inscrição";
+  funnel();
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
+  const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
+  if(tab==="dia"){ctl.innerHTML=`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}"${m===month?" selected":""}>${mlabel(m)}</option>`).join("")}</select><select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}"${v===metric?" selected":""}>${l}</option>`).join("")}</select>`;
+    $("sm").onchange=e=>{month=e.target.value;render();};$("sx").onchange=e=>{metric=e.target.value;render();};}else ctl.innerHTML="";
+  $("tbl").innerHTML=tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
+  $("note").innerHTML="<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
+render();
+</script>
