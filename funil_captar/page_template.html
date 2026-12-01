@@ -46,6 +46,9 @@ td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:
 th:first-child{background:var(--hd);z-index:3}
 tr.tot td{font-weight:700;background:var(--hd);position:sticky;bottom:0}
 tr.tot td:first-child{background:var(--hd)}
+table.h3 tr.par td{border-top:3px solid var(--fg)}
+table.h3 tr.kid td{border-top:2px solid var(--mut)}
+table.h3 td.we,table.h3 th.we{border-right:3px solid var(--mut)}
 td.ok{background:var(--ok);color:var(--okfg);font-weight:600}
 tr.tot td.ok{background:var(--ok)}
 th.wk{background:var(--wk);color:var(--wkfg)}
@@ -254,13 +257,13 @@ function tableH3(){
     cellsFor=(rs,mi)=>{const [i,a,m]=sum(rs);const q=[i,a,m][mi];return (mi===2&&q>0?`<td class="ok">${fmt(q)}</td>`:Z(q))+`<td class="${q===0&&mi>0?"z0":""}">${mi===0?"–":pct(q,mi===1?i:a)}</td>`;};}
   else if(tab==="mes"){heads=ms.map(m=>`<th class="g">${mlabel(m)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
     cellsFor=(rs,mi)=>{let t=0;return ms.map(m=>{const v=sum(rs.filter(r=>mk(r)===m))[mi];t+=v;return `<td class="l ${v?(mi===2?"ok":""):"z0"}">${fmt(v)}</td>`;}).join("")+`<td class="l${mi===2&&t>0?" ok":""}"><b>${fmt(t)}</b></td>`;};}
-  else{heads=ds.map(d=>`<th class="${isWk(d)?"wk":""}" title="${WD[wkd(d)]}">${d.slice(8)}/${d.slice(5,7)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
+  else{heads=ds.map(d=>`<th class="${isWk(d)?"wk":""}${wkd(d)===6?" we":""}" title="${WD[wkd(d)]}">${d.slice(8)}/${d.slice(5,7)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
     cellsFor=(rs,mi)=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3+mi]);let t=0;
-      return ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&mi<2))?`<td class="fut">–</td>`:`<td class="${v?(mi===2?"ok":""):"z0"}">${v}</td>`;}).join("")+`<td class="l${mi===2&&t>0?" ok":""}"><b>${fmt(t)}</b></td>`;};}
-  const nc=heads.length,blank=tab==="mes"?'<td class="l"></td>'.repeat(nc):'<td></td>'.repeat(nc);
+      return ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&mi<2))?`<td class="fut${wkd(d)===6?" we":""}">–</td>`:`<td class="${v?(mi===2?"ok":""):"z0"}${wkd(d)===6?" we":""}">${v}</td>`;}).join("")+`<td class="l${mi===2&&t>0?" ok":""}"><b>${fmt(t)}</b></td>`;};}
+  const nc=heads.length,blank=tab==="mes"?'<td class="l"></td>'.repeat(nc):tab==="dia"?ds.map(d=>`<td class="${wkd(d)===6?"we":""}"></td>`).join("")+'<td class="l"></td>':'<td></td>'.repeat(nc);
   const chip=rs=>{const [i,a,m]=sum(rsP(rs));return `<small>INS ${fmt(i)} · APR ${fmt(a)} · MAT ${fmt(m)}</small>`;};
   const leaves=(rs,ind)=>MET.map((n,mi)=>`<tr class="leaf"><td>${lf(n,ind)}</td>${cellsFor(rs,mi)}</tr>`).join("");
-  let h=`<table${tab==="mes"?' class="mes"':""}><thead><tr><th>${DL()}</th>${heads.join("")}</tr></thead><tbody>`;
+  let h=`<table class="h3${tab==="mes"?" mes":""}"><thead><tr><th>${DL()}</th>${heads.join("")}</tr></thead><tbody>`;
   for(const p of grp(V,1)){
     h+=`<tr class="par"><td><button class="tg" data-p="${esc(p.label)}" aria-expanded="${open(p.label)}"><i>${open(p.label)?"▾":"▸"}</i>${esc(p.label)} ${chip(p.rs)}</button></td>${blank}</tr>`;
     if(!open(p.label))continue;
@@ -341,7 +344,7 @@ function tableImage(t,title){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ok:td.classList.contains("ok"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0)});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0)});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
   const fnt=c=>`${c.th||c.tot||c.par||c.ok?"700":"400"} ${c.th?12:14}px ${FONT}`;
@@ -354,6 +357,7 @@ function tableImage(t,title){
   x.fillStyle=C("--fg");x.font=`700 16px ${FONT}`;x.textBaseline="middle";x.textAlign="left";x.fillText(title,PAD,PAD+8);
   x.fillStyle=C("--mut");x.font=`12px ${FONT}`;x.fillText("Fonte: "+SRC,PAD,PAD+30);
   const X=[PAD];W.forEach((w,i)=>X.push(X[i]+w));const Y0=TH;
+  const H3=t.classList.contains("h3");
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
     x.fillStyle=c.z?C("--zero"):c.ok?C("--ok"):c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
@@ -364,6 +368,9 @@ function tableImage(t,title){
     if(c.first){x.textAlign="left";x.fillText(c.txt,x0+12+c.ind,ty);}
     else if(c.th&&c.cs>1){x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);}
     else{x.textAlign="right";x.fillText(c.txt,x0+w-12,ty);}});
+  if(H3){cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH;
+    if(c.par){x.fillStyle=C("--fg");x.fillRect(x0,y0,w,3);}else if(c.kid){x.fillStyle=C("--mut");x.fillRect(x0,y0,w,2);}
+    if(c.we){x.fillStyle=C("--mut");x.fillRect(x0+w-3,y0,3,c.rs*RH);}});}
   x.strokeStyle=C("--line");x.strokeRect(PAD-.5,Y0-.5,tw+1,nr*RH+1);
   return new Promise(res=>cv.toBlob(res,"image/png"));
 }
