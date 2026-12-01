@@ -36,6 +36,7 @@ input[type=file]{display:none}
 :root[data-theme="dark"] .tab[aria-selected=true]{color:#0e1116}
 .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 select{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.tt{font-weight:700;font-size:15px;letter-spacing:.01em;margin-bottom:-8px;min-width:0;overflow-wrap:anywhere}
 .tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:70vh}
 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
 th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -77,6 +78,7 @@ tr.kid td{font-size:13.5px}
   <button class="tab" role="tab" data-t="dia">Por dia</button>
   <div class="ctl"><select id="sp" aria-label="Polo"></select><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar tabela</button><span id="ctl" class="ctl"></span></div>
  </div>
+ <div class="tt" id="tt"></div>
  <div class="tw" id="tbl"></div>
  <div class="note" id="note"></div>
 </div>
@@ -85,7 +87,7 @@ const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/
 const UMAP={"ALTAMIRA/PA - I(29110232)P-DP":"ALTAMIRA/PA - I(1051521)U","ANANINDEUA/PA":"BELEM/PA - III(3416206)U","TUCURUI/PA - I(29111022)U-DP":"TUCURUI/PA - I(1051620)U"};
 const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 let REC=__DATA__; /* [owner, polo, 'YYYY-MM-DD', ins, apr, mat] */
-let SRC=__SRC__, ROWS=null, HDR=null, tab="own", metric="ins", month="";
+let SRC=__SRC__, STAMP="__STAMP__", ROWS=null, HDR=null, tab="own", metric="ins", month="";
 const $=id=>document.getElementById(id);
 const norm=s=>String(s==null?"":s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
 const fmt=n=>n.toLocaleString("pt-BR");
@@ -117,6 +119,14 @@ function process(rows,H){
   }
   return {keep,rec:[...agg.values()],semData};
 }
+const p2=n=>String(n).padStart(2,"0");
+function stampOf(f){const m=f.name.match(/(\d{2})-(\d{2})-(\d{4})_(\d{2})-(\d{2})/);
+  if(m)return `${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}`;
+  const d=new Date(f.lastModified||Date.now());return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;}
+function titleFor(po){
+  const view=["POR PROPRIETÁRIO","POR POLO","POLO › PROPRIETÁRIO"][dim];
+  const base=tab==="own"?"TOTAL":tab==="mes"?"POR MÊS":"POR DIA - "+metric.toUpperCase()+(month?" - "+mlabel(month):"");
+  const p=po||polo;return `VISÃO CAPTAR ${STAMP} - ${view} - ${base}`+(p?" - "+p:"");}
 function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
 $("up").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return; setMsg("Lendo "+f.name+"…");
@@ -124,7 +134,7 @@ $("up").addEventListener("change",async e=>{
     const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});
     const ws=wb.Sheets[wb.SheetNames[0]]; const all=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
     HDR=all[0]; const out=process(all.slice(1),HDR);
-    ROWS=out.keep; REC=out.rec; SRC=f.name; $("dl").disabled=false;
+    ROWS=out.keep; REC=out.rec; SRC=f.name; STAMP=stampOf(f); $("dl").disabled=false;
     setMsg(fmt(all.length-1)+" linhas lidas, "+fmt(out.keep.length)+" depois dos filtros."+(out.semData?" "+out.semData+" sem Data Inscrição ficaram de fora das visões por data.":""));
     month=""; render();
   }catch(x){setMsg("Não consegui processar: "+x.message,true);}
@@ -197,6 +207,7 @@ function render(){
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
   if(tab==="dia"){ctl.innerHTML=`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}"${m===month?" selected":""}>${mlabel(m)}</option>`).join("")}</select><select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}"${v===metric?" selected":""}>${l}</option>`).join("")}</select>`;
     $("sm").onchange=e=>{month=e.target.value;render();};$("sx").onchange=e=>{metric=e.target.value;render();};}else ctl.innerHTML="";
+  $("tt").textContent=titleFor();
   $("tbl").innerHTML=tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   $("ex").hidden=dim!==2;const pol=[...new Set(V.map(r=>r[1]))];$("ex").textContent=OPEN.size>=pol.length?"Recolher tudo":"Expandir tudo";
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const p=b.dataset.p;OPEN.has(p)?OPEN.delete(p):OPEN.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
@@ -206,15 +217,15 @@ $("ex").onclick=()=>{const pol=[...new Set(V.map(r=>r[1]))];if(OPEN.size>=pol.le
 $("sp").onchange=e=>{polo=e.target.value;render();};
 const fr=(n,d)=>d?n/d:null;
 const grp=(rs,d)=>{const m=new Map();for(const x of rs){const a=m.get(x[d])||[];a.push(x);m.set(x[d],a);}return [...m.entries()].sort((p,q)=>sum(q[1])[0]-sum(p[1])[0]).map(([label,rs])=>({label,rs}));};
-function aoa(recs,ls,name,ms,ds){
+function aoa(recs,ls,name,ms,ds,title){
   const kk=MI[metric];let head,rf;
   if(tab==="own"){head=[name,"INS","APR","APR/INS","MAT","MAT/APR","MAT/INS"];rf=rs=>{const [i,a,m]=sum(rs);return [i,a,fr(a,i),m,fr(m,a),fr(m,i)];};}
   else if(tab==="mes"){head=[name,...ms.flatMap(m=>["INS","APR","MAT"].map(x=>mlabel(m)+" "+x))];rf=rs=>ms.flatMap(m=>sum(rs.filter(r=>mk(r)===m)));}
   else{head=[name,...ds.map(d=>d.slice(8)+"/"+d.slice(5,7)),"TOTAL"];rf=rs=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[kk]);let t=0;return [...ds.map(d=>{t+=by[d]||0;return by[d]||0;}),t];};}
-  const rows=[head,...ls.map(l=>[l.label,...rf(l.rs)]),["TOTAL",...rf(recs)]];
+  const rows=[[title],head,...ls.map(l=>[l.label,...rf(l.rs)]),["TOTAL",...rf(recs)]];
   const ws=XLSX.utils.aoa_to_sheet(rows);
-  if(tab==="own")for(let i=1;i<rows.length;i++)[3,5,6].forEach(c=>{const x=ws[XLSX.utils.encode_cell({r:i,c})];if(x&&x.t==="n")x.z="0.0%";});
-  ws["!cols"]=[{wch:40},...head.slice(1).map(()=>({wch:11}))];return ws;
+  if(tab==="own")for(let i=2;i<rows.length;i++)[3,5,6].forEach(c=>{const x=ws[XLSX.utils.encode_cell({r:i,c})];if(x&&x.t==="n")x.z="0.0%";});
+  ws["!cols"]=[{wch:44},...head.slice(1).map(()=>({wch:11}))];return ws;
 }
 const sname=(p,used)=>{let s=p.replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ").slice(0,31),n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
 $("xp").onclick=async()=>{
@@ -223,9 +234,9 @@ $("xp").onclick=async()=>{
     const recs=tab==="dia"?V.filter(r=>!month||mk(r)===month):V;
     const ms=[...new Set(V.map(mk))].sort(),ds=[...new Set(recs.map(r=>r[2]))].sort();
     const wb=XLSX.utils.book_new();const used=new Set();
-    if(dim<2)XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,dim),dim?"POLO":"PROPRIETÁRIO",ms,ds),"TABELA");
-    else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds),"RESUMO POLOS");
-      for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,aoa(p.rs,grp(p.rs,0),"PROPRIETÁRIO",ms,ds),sname(p.label,used));}
+    if(dim<2)XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,dim),dim?"POLO":"PROPRIETÁRIO",ms,ds,titleFor()),"TABELA");
+    else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor()),"RESUMO POLOS");
+      for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,aoa(p.rs,grp(p.rs,0),"PROPRIETÁRIO",ms,ds,titleFor(p.label)),sname(p.label,used));}
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
     const nm={own:"TOTAL",mes:"MES",dia:"DIA_"+metric.toUpperCase()+(month?"_"+month:"")}[tab];
     await dl.save({filename:"FUNIL_"+nm+"_"+["PROPRIETARIO","POLO","POLO_PROPRIETARIO"][dim]+(polo?"_FILTRADO":"")+".xlsx",data:new Blob([buf])});
