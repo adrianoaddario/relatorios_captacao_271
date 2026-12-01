@@ -7,6 +7,7 @@ mp=dict(zip(u.iloc[:,0].str.strip(),u.iloc[:,1]))
 # resolve '=A2' style
 for k,v in list(mp.items()):
     if isinstance(v,str) and v.startswith('='): mp[k]=k
+mp['MOJU/PA - I(15036618)U']='MOJU/PA - I(15036618)U'
 NIV,ST,UN='Nível acadêmico (Candidato) (Candidato)','Status inscrição','Unidade (Candidato) (Candidato)'
 n0=len(df)
 df=df[df[NIV].astype(str).str.strip().str.upper()=='GRADUACAO']; n1=len(df)

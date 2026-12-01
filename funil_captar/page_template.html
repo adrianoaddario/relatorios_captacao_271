@@ -147,7 +147,7 @@ tr.leaf td{font-size:13.5px}
  <div class="note" id="note"></div>
 </div>
 <script>
-const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/PA - I(1051521)U","ALTAMIRA/PA - I(29110232)P-DP","ANANINDEUA/PA","BARCARENA/PA - I(1051526)U","BELEM/PA - III(3416206)U","CAMETA/PA - I(1051541)A","IGARAPE MIRI/PA - I(11109384)U","NOVO REPARTIMENTO/PA - I(11088999)U","TAILANDIA/PA - I(1051708)U","TUCURUI/PA - I(1051620)U","TUCURUI/PA - I(29111022)U-DP","URUARA/PA - I(11108769)U"];
+const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/PA - I(1051521)U","ALTAMIRA/PA - I(29110232)P-DP","ANANINDEUA/PA","BARCARENA/PA - I(1051526)U","BELEM/PA - III(3416206)U","CAMETA/PA - I(1051541)A","IGARAPE MIRI/PA - I(11109384)U","MOJU/PA - I(15036618)U","NOVO REPARTIMENTO/PA - I(11088999)U","TAILANDIA/PA - I(1051708)U","TUCURUI/PA - I(1051620)U","TUCURUI/PA - I(29111022)U-DP","URUARA/PA - I(11108769)U"];
 const UMAP={"ALTAMIRA/PA - I(29110232)P-DP":"ALTAMIRA/PA - I(1051521)U","ANANINDEUA/PA":"BELEM/PA - III(3416206)U","TUCURUI/PA - I(29111022)U-DP":"TUCURUI/PA - I(1051620)U"};
 const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 let REC=__DATA__; /* [owner, polo, 'YYYY-MM-DD', ins, apr, mat] */
@@ -365,7 +365,7 @@ function render(){
   const BASE=exenem?B0.map(r=>isEnem(r[2])?[r[0],r[1],r[2],0,0,r[5]]:r):B0;
   V=polo?BASE.filter(r=>r[1]===polo):BASE;
   $("sd").value=dim;
-  $("src").textContent="Fonte: "+SRC+" · Graduação, 11 polos válidos, sem “Não Integrado” · datas pela Data Inscrição";
+  $("src").textContent="Fonte: "+SRC+" · Graduação, 12 polos válidos, sem “Não Integrado” · datas pela Data Inscrição";
   ownLabel();funnel();
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
