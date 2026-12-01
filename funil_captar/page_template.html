@@ -358,9 +358,10 @@ async function exportCards(){
 }
 const DL=()=>dim==3?"POLO › PROPRIETÁRIO › ETAPA":dim==2?"POLO › PROPRIETÁRIO":dim?"POLO":"PROPRIETÁRIO";
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function setHTML(el,html){if(el._h===html)return false;el.innerHTML=html;el._h=html;return true;} /* só recria o controle se mudou: evita destruir um <select> durante o próprio evento de troca */
 function render(){
   const PL=[...new Set(REC.map(r=>r[1]))].sort();if(polo&&!PL.includes(polo))polo="";
-  $("sp").innerHTML='<option value="">Todos os polos</option>'+PL.map(p=>`<option value="${esc(p)}"${p===polo?" selected":""}>${esc(p)}</option>`).join("");
+  setHTML($("sp"),'<option value="">Todos os polos</option>'+PL.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join(""));$("sp").value=polo;
   const B0=ownSel.size?REC.filter(r=>ownSel.has(r[0])):REC;
   const BASE=exenem?B0.map(r=>isEnem(r[2])?[r[0],r[1],r[2],0,0,r[5]]:r):B0;
   V=polo?BASE.filter(r=>r[1]===polo):BASE;
@@ -370,10 +371,13 @@ function render(){
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
   if(tab==="prod"){const mx=maxD(),dys=daysOf("").filter(x=>x<=mx).reverse();if(!pday||pday>mx)pday=mx;
-    ctl.innerHTML=`<select id="sdy" aria-label="Dia">${dys.map(x=>`<option value="${x}"${x===pday?" selected":""}>${WD[wkd(x)]} ${x.slice(8)}/${x.slice(5,7)}/${x.slice(0,4)}</option>`).join("")}</select>`;
-    $("sdy").onchange=e=>{pday=e.target.value;render();};}
-  else if(tab==="dia"){ctl.innerHTML=`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}"${m===month?" selected":""}>${mlabel(m)}</option>`).join("")}</select>${dim===3?"":`<select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}"${v===metric?" selected":""}>${l}</option>`).join("")}</select>`}`;
-    $("sm").onchange=e=>{month=e.target.value;render();};if($("sx"))$("sx").onchange=e=>{metric=e.target.value;render();};}else ctl.innerHTML="";
+    if(setHTML(ctl,`<select id="sdy" aria-label="Dia">${dys.map(x=>`<option value="${x}">${WD[wkd(x)]} ${x.slice(8)}/${x.slice(5,7)}/${x.slice(0,4)}</option>`).join("")}</select>`))$("sdy").onchange=e=>{pday=e.target.value;render();};
+    $("sdy").value=pday;}
+  else if(tab==="dia"){
+    if(setHTML(ctl,`<select id="sm" aria-label="Mês"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}">${mlabel(m)}</option>`).join("")}</select>${dim===3?"":`<select id="sx" aria-label="Métrica">${[["ins","INS"],["apr","APR"],["mat","MAT"]].map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select>`}`)){
+      $("sm").onchange=e=>{month=e.target.value;render();};if($("sx"))$("sx").onchange=e=>{metric=e.target.value;render();};}
+    $("sm").value=month;if($("sx"))$("sx").value=metric;}
+  else setHTML(ctl,"");
   $("tt").textContent=titleFor();
   $("tbl").innerHTML=tab==="prod"?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
