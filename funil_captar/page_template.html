@@ -57,9 +57,19 @@ tr.kid td{font-size:13.5px}
 .tg i{font-style:normal;color:var(--acc);width:12px}
 .tg small{color:var(--mut);font-weight:500}
 #sp{max-width:230px}
+#busy[hidden]{display:none}
+#busy{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.bx{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:22px 26px;width:min(420px,100%);display:grid;gap:12px;justify-items:center;text-align:center}
+.sp{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sp{animation-duration:3s}}
+.pb{width:100%;height:8px;border-radius:4px;background:var(--hd);overflow:hidden}
+.pb i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+#bs{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .note{font-size:12.5px;color:var(--mut);line-height:1.5}
 .note b{color:var(--fg)}
 </style>
+<div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="sp" aria-hidden="true"></div><b id="bt">Gerando imagens…</b><div class="pb"><i id="pbi"></i></div><span id="bs"></span></div></div>
 <div class="wrap">
  <div class="top">
   <div><h1>Funil de captação 27.2</h1><div class="sub" id="src"></div></div>
@@ -153,7 +163,7 @@ $("dl").addEventListener("click",async()=>{
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
 });
-let V=REC,polo="";let dim=0; /* 0=proprietário 1=polo */
+let V=REC,polo="",SCOPE=null;let dim=0; /* 0=proprietário 1=polo */
 function sum(rs){return rs.reduce((a,r)=>[a[0]+r[3],a[1]+r[4],a[2]+r[5]],[0,0,0]);}
 function owners(rs){const m=new Map();for(const r of rs){const a=m.get(r[dim])||[];a.push(r);m.set(r[dim],a);}return [...m.entries()].sort((a,b)=>sum(b[1])[0]-sum(a[1])[0]);}
 function funnel(){
@@ -181,13 +191,13 @@ function tableOwner(){
   const [i,a,m]=sum(V);return h+`<tr class="tot"><td>TOTAL</td><td>${fmt(i)}</td><td>${fmt(a)}</td><td>${pct(a,i)}</td><td>${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td></tr></tbody></table>`;
 }
 function tableMes(){
-  const ms=[...new Set(V.map(mk))].sort();let h="<table><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
+  const ms=[...new Set((SCOPE||V).map(mk))].sort();let h="<table><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=3>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th>").join("")+"</tr></thead><tbody>";
   for(const l of lines(V)){h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ms.map(m=>sum(l.rs.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l ":""}${v?"":"z0"}">${fmt(v)}</td>`).join("")).join("")+"</tr>";}
   h+=`<tr class="tot"><td>TOTAL</td>`+ms.map(m=>sum(V.filter(r=>mk(r)===m)).map((v,j)=>`<td class="${j==0?"l":""}">${fmt(v)}</td>`).join("")).join("")+"</tr>";return h+"</tbody></table>";
 }
 const MI={ins:3,apr:4,mat:5};
 function tableDia(){
-  const rs0=V.filter(r=>!month||mk(r)===month);const ds=[...new Set(rs0.map(r=>r[2]))].sort();const k=MI[metric];
+  const rs0=V.filter(r=>!month||mk(r)===month);const ds=[...new Set((SCOPE||V).filter(r=>!month||mk(r)===month).map(r=>r[2]))].sort();const k=MI[metric];
   let h="<table><thead><tr><th>"+DL()+"</th>"+ds.map(d=>`<th>${d.slice(8)}/${d.slice(5,7)}</th>`).join("")+"<th class='g'>TOTAL</th></tr></thead><tbody>";
   for(const l of lines(rs0)){const by={};l.rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[k]);let t=0;
     h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>`+ds.map(d=>{const v=by[d]||0;t+=v;return `<td class="${v?"":"z0"}">${v}</td>`}).join("")+`<td class="l"><b>${fmt(t)}</b></td></tr>`;}
@@ -209,7 +219,7 @@ function render(){
     $("sm").onchange=e=>{month=e.target.value;render();};$("sx").onchange=e=>{metric=e.target.value;render();};}else ctl.innerHTML="";
   $("tt").textContent=titleFor();
   $("tbl").innerHTML=tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
-  $("ex").hidden=dim!==2;const pol=[...new Set(V.map(r=>r[1]))];$("ex").textContent=OPEN.size>=pol.length?"Recolher tudo":"Expandir tudo";
+  $("ex").hidden=dim!==2;$("xi").textContent=dim===2?"Exportar imagens (ZIP por polo)":"Exportar imagem";const pol=[...new Set(V.map(r=>r[1]))];$("ex").textContent=OPEN.size>=pol.length?"Recolher tudo":"Expandir tudo";
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const p=b.dataset.p;OPEN.has(p)?OPEN.delete(p):OPEN.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
   $("note").innerHTML="<b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
@@ -229,9 +239,9 @@ function aoa(recs,ls,name,ms,ds,title){
 }
 const sname=(p,used)=>{let s=p.replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ").slice(0,31),n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
 const fbase=()=>"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA_"+metric.toUpperCase()+(month?"_"+month:"")}[tab])+"_"+["PROPRIETARIO","POLO","POLO_PROPRIETARIO"][dim]+(polo?"_FILTRADO":"");
-function tableImage(){
+function tableImage(t,title){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
-  const t=$("tbl").querySelector("table"),S=2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const S=2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   const m=document.createElement("canvas").getContext("2d");
   const cells=[],occ={};let nc=0;
   [...t.rows].forEach((tr,ri)=>{let ci=0;const cls=tr.className;
@@ -245,11 +255,11 @@ function tableImage(){
   const fnt=c=>`${c.th||c.tot||c.par||c.first&&c.par?"700":"400"} ${c.th?12:14}px ${FONT}`;
   cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+(c.kid?26:0);const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
   const RH=30,PAD=20,TH=64,tw=W.reduce((a,b)=>a+b,0);
-  m.font=`700 16px ${FONT}`;const titleW=m.measureText(titleFor()).width;
+  m.font=`700 16px ${FONT}`;const titleW=m.measureText(title).width;
   const width=Math.max(tw,titleW)+PAD*2,height=TH+nr*RH+PAD+16;
   const cv=document.createElement("canvas");cv.width=width*S;cv.height=height*S;const x=cv.getContext("2d");x.scale(S,S);
   x.fillStyle=C("--bg");x.fillRect(0,0,width,height);
-  x.fillStyle=C("--fg");x.font=`700 16px ${FONT}`;x.textBaseline="middle";x.textAlign="left";x.fillText(titleFor(),PAD,PAD+8);
+  x.fillStyle=C("--fg");x.font=`700 16px ${FONT}`;x.textBaseline="middle";x.textAlign="left";x.fillText(title,PAD,PAD+8);
   x.fillStyle=C("--mut");x.font=`12px ${FONT}`;x.fillText("Fonte: "+SRC,PAD,PAD+30);
   const X=[PAD];W.forEach((w,i)=>X.push(X[i]+w));const Y0=TH;
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
@@ -264,10 +274,51 @@ function tableImage(){
   x.strokeStyle=C("--line");x.strokeRect(PAD-.5,Y0-.5,tw+1,nr*RH+1);
   return new Promise(res=>cv.toBlob(res,"image/png"));
 }
+const nap=()=>new Promise(r=>setTimeout(r,20));
+function busy(on,tt,s,p){$("busy").hidden=!on;["xi","xp"].forEach(i=>$(i).disabled=on);if(tt)$("bt").textContent=tt;$("bs").textContent=s||"";$("pbi").style.width=(p||0)+"%";}
+const curTable=()=>{const d=document.createElement("div");d.innerHTML=tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();return d.querySelector("table");};
+const safe=s=>s.replace(/\/PA - /," ").replace(/[^A-Za-z0-9()_-]+/g,"_").replace(/^_+|_+$/g,"");
+const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+function zipStore(files){ /* files: [{name,data:Uint8Array}] sem compressão (PNG já é comprimido) */
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date();
+  const dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  for(const f of files){const nm=enc.encode(f.name),c=crc(f.data),sz=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);lh.setUint32(14,c,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nm.length,true);lh.setUint16(28,0,true);
+    parts.push(new Uint8Array(lh.buffer),nm,f.data);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,c,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    cd.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+sz;}
+  const cl=cd.reduce((a,u)=>a+u.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:"application/zip"});
+}
+async function exportZip(){
+  const sv={V,dim},all=V,ps=grp(all,1),total=ps.length+1,files=[];
+  const toU8=async b=>new Uint8Array(await b.arrayBuffer());
+  try{
+    SCOPE=all;
+    busy(true,"Gerando imagens…","Resumo dos polos (1 de "+total+")",0);await nap();
+    dim=1;files.push({name:"00_RESUMO_POLOS.png",data:await toU8(await tableImage(curTable(),titleFor()))});
+    dim=sv.dim;
+    for(let i=0;i<ps.length;i++){
+      const p=ps[i];busy(true,"Gerando imagens…",p.label+" ("+(i+2)+" de "+total+")",(i+1)/total*100);await nap();
+      const title=titleFor(p.label);V=p.rs;dim=0;
+      files.push({name:String(i+1).padStart(2,"0")+"_"+safe(p.label)+".png",data:await toU8(await tableImage(curTable(),title))});
+      V=all;dim=sv.dim;
+    }
+    busy(true,"Compactando o ZIP…","",100);await nap();
+    const zip=zipStore(files);
+    const dl=await claude.use("downloads");if(!dl)throw new Error("Download indisponível neste ambiente.");
+    busy(false);await dl.save({filename:fbase()+"_POR_POLO.zip",data:zip});
+    setMsg(files.length+" imagens geradas (resumo + "+ps.length+" polos).");
+  }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar imagens: "+(x&&x.message||x),true);}
+  finally{V=sv.V;dim=sv.dim;SCOPE=null;busy(false);}
+}
 $("xi").onclick=async()=>{
+  if(dim===2)return exportZip();
   try{const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
-    const blob=await tableImage();await dl.save({filename:fbase()+".png",data:blob});
-  }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar imagem: "+(x&&x.message||x),true);}
+    busy(true,"Gerando imagem…","",50);await nap();
+    const blob=await tableImage($("tbl").querySelector("table"),titleFor());busy(false);await dl.save({filename:fbase()+".png",data:blob});
+  }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar imagem: "+(x&&x.message||x),true);}
 };
 $("xp").onclick=async()=>{
   try{
