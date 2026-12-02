@@ -197,9 +197,9 @@ function process(rows,H){
     const row=r.map((v,i)=>(i>=tech&&typeof v==="string")?v.toUpperCase():v);
     const orig=UNITS.find(u=>norm(u)===un); row[c.un]=UMAP[orig]||orig;
     keep.push(row);
-    const d=serial(r[c.di]); if(!d){semData++;continue;}
-    const st=norm(r[c.st]); const apr=["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st)?1:0;
-    const mat=(r[c.dm]!=null&&r[c.dm]!=="")?1:0;
+    /* data de referência: a Data da Matrícula prevalece sobre a Data Inscrição; matriculado conta INS, APR e MAT nesse dia */
+    const hasMat=(r[c.dm]!=null&&r[c.dm]!==""),dMat=hasMat?serial(r[c.dm]):null,d=dMat||serial(r[c.di]); if(!d){semData++;continue;}
+    const st=norm(r[c.st]); const mat=hasMat?1:0; const apr=(mat||["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st))?1:0;
     const ow=String(r[c.ow]==null||r[c.ow]===""?"(SEM OWNER)":r[c.ow]).trim().toUpperCase(),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
     const mod=norm(r[c.fo])==="PRESENCIAL"?"PRESENCIAL":"EAD";const kk=k+"|"+mod;const pago=norm(r[c.ps])==="PAGO"||(r[c.dp]!=null&&r[c.dp]!==""),semAc=norm(r[c.ac])==="NAO"||(r[c.da]==null||r[c.da]==="");
     const sac=pago&&semAc?1:0;
@@ -461,7 +461,7 @@ function render(){
   const BASE=exenem?B0.map(r=>isEnem(r[2])?[r[0],r[1],r[2],0,0,r[5],r[6],0]:r):B0;
   V=polo?BASE.filter(r=>r[1]===polo):BASE;
   $("sd").value=dim;
-  $("src").textContent="Fonte: "+SRC+" · Graduação, 12 polos válidos, sem “Não Integrado” · datas pela Data Inscrição";
+  $("src").textContent="Fonte: "+SRC+" · Graduação, 12 polos válidos, sem “Não Integrado” · datas pela Data da Matrícula (quando houver) ou Data Inscrição";
   ownLabel();funnel();
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
@@ -483,7 +483,7 @@ function render(){
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
   if(tab==="sac"){$("note").innerHTML="<b>S/ ACEITE</b> = inscrições com (Status do pagamento = PAGO <i>ou</i> Data do Pagamento preenchida) <i>e</i> (Aceite do Contrato = NÃO <i>ou</i> Data Aceite de Contrato vazia). A lista respeita os filtros de polo, modalidade, proprietários e EX-ENEM.";return;}
   if(isProd()){$("note").innerHTML=(tab==="sem"?"Produtividade da semana (domingo a sábado) escolhida. Dentro da semana, INS e APR somam os dias; a variação compara com a semana anterior inteira.":"Produtividade do dia escolhido. A variação compara com o dia anterior.")+" Filtros ativos: polo, proprietários e EX-ENEM. Cada card traz os proprietários do polo (nomes mantidos mesmo sem movimento no período). <b>INS</b> em azul, <b>APR</b> em violeta, <b>MAT</b> em verde; zero em vermelho claro.";return;}
-  $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>S/ ACEITE</b> = inscrições com (Status do pagamento = PAGO <i>ou</i> Data do Pagamento preenchida) <i>e</i> (Aceite do Contrato = NÃO <i>ou</i> Data Aceite de Contrato vazia).<br>Modalidade: <b>presencial</b> = Formato de Oferta PRESENCIAL; todo o resto (EAD, Semipresencial, EAD + Prática) é <b>EAD</b>.<br><b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em azul = INS, em violeta = APR, em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
+  $("note").innerHTML=(exenem?"<b>EX-ENEM ativo:</b> inscrições dos dias 08, 09, 15 e 16/11 foram retiradas de INS e, por consequência, de APR. As matrículas (MAT) não foram alteradas. Nesses dias a visão por dia mostra “–” em INS e APR.<br>":"")+"<b>Data de referência:</b> a Data da Matrícula prevalece sobre a Data Inscrição. Quem tem matrícula conta como INS, APR e MAT no dia da matrícula.<br><b>S/ ACEITE</b> = inscrições com (Status do pagamento = PAGO <i>ou</i> Data do Pagamento preenchida) <i>e</i> (Aceite do Contrato = NÃO <i>ou</i> Data Aceite de Contrato vazia).<br>Modalidade: <b>presencial</b> = Formato de Oferta PRESENCIAL; todo o resto (EAD, Semipresencial, EAD + Prática) é <b>EAD</b>.<br><b>INS</b> = todas as linhas após os filtros. <b>APR</b> = status Pendente Ativação, Resultado ou Matriculado. <b>MAT</b> = Data da Matrícula preenchida. Células em vermelho claro = valor zero; em azul = INS, em violeta = APR, em verde = pelo menos uma matrícula (MAT). Na visão por dia, datas em amarelo = sábado e domingo; dias depois da extração aparecem com “–”. Filtros aplicados: nível GRADUACAO, sem Não Integrado, apenas os polos da lista (Altamira DP → Altamira, Ananindeua → Belém, Tucuruí DP → Tucuruí). Textos em maiúsculas.";
 }
 function allKeys(){const ps=[...ROS(1,spo())],ok=[];for(const p of ps)for(const o of ROS(0,p))ok.push(p+"||"+o);return {ps,ok};}
 function allOpen(){const {ps,ok}=allKeys();if(!ps.every(p=>OPEN.has(p)))return false;return dim!==3||ok.every(k=>OPEN2.has(k));}
