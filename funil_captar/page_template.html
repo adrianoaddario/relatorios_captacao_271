@@ -3,9 +3,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 /* Layout: cabeçalho com upload, linha de totais do funil, abas (Proprietário / Mês / Dia) com tabelas densas */
-:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff;--zero:#fde4e4;--zfg:#b42318;--wk:#ffe066;--wkfg:#3d3000;--ok:#c9f0d9;--okfg:#0a5c38;--insbg:#d6e6fb;--insfg:#1a4b94;--aprbg:#e4dcf8;--aprfg:#4a2b9a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;color-scheme:dark}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff;--zero:#fde4e4;--zfg:#b42318;--wk:#ffe066;--wkfg:#3d3000;--ok:#c9f0d9;--okfg:#0a5c38;--insbg:#d6e6fb;--insfg:#1a4b94;--aprbg:#e4dcf8;--aprfg:#4a2b9a;--meb:#fbd9ec;--mef:#86185a;--mpb:#ffe0c2;--mpf:#8a3a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;--meb:#4a1d37;--mef:#ffb3da;--mpb:#4f2b0f;--mpf:#ffc89a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;--meb:#4a1d37;--mef:#ffb3da;--mpb:#4f2b0f;--mpf:#ffc89a;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -51,6 +51,12 @@ table.h3 tr.kid td{border-top:2px solid var(--mut)}
 table.h3 td.we,table.h3 th.we{border-right:3px solid var(--mut)}
 td.ok{background:var(--ok);color:var(--okfg);font-weight:600}
 tr.tot td.ok{background:var(--ok)}
+td.mc,th.mc{text-align:center}
+td.mod-e{background:var(--meb);color:var(--mef);font-weight:700}
+td.mod-p{background:var(--mpb);color:var(--mpf);font-weight:700}
+.mb{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.05em;vertical-align:middle}
+.mb.e{background:var(--meb);color:var(--mef)}
+.mb.p{background:var(--mpb);color:var(--mpf)}
 td.ci{background:var(--insbg);color:var(--insfg)}
 td.ca{background:var(--aprbg);color:var(--aprfg)}
 tr.tot td.ci{background:var(--insbg)}
@@ -267,6 +273,18 @@ function tableMes(){
 }
 const MI={ins:3,apr:4,mat:5};
 const WD=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
+const modOf=s=>{const m=String(s).match(/·\s*(EAD|PRESENCIAL)\b/);return m?m[1]:"";};
+const modFor=s=>modOf(s)||modSel;
+const MODON=()=>splitMod||!!modSel;
+const mshort=m=>m==="PRESENCIAL"?"PRES":m;
+const nameSplit=(n,big)=>[n.replace(/\s*·\s*(EAD|PRESENCIAL)\s*$/,""),modOf(n)||modSel];
+function addModCol(t,konst){ /* coluna MODALIDADE (EAD / PRES) logo após a coluna de nomes */
+  const hr=t.tHead?[...t.tHead.rows]:[];if(!hr.length||!t.tBodies[0])return;
+  const th=document.createElement("th");th.className="mc";th.textContent="MODALIDADE";th.rowSpan=hr.length;hr[0].insertBefore(th,hr[0].cells[1]||null);
+  let cur="";
+  for(const tr of t.tBodies[0].rows){const lab=tr.cells[0].textContent;let m=konst||modOf(lab);if(m)cur=m;else m=cur;if(/\btot\b/.test(tr.className))m="";
+    const td=document.createElement("td");td.className="mc"+(m==="EAD"?" mod-e":m==="PRESENCIAL"?" mod-p":"");td.textContent=m?mshort(m):"";tr.insertBefore(td,tr.cells[1]||null);}
+}
 const wkd=d=>new Date(d+"T00:00:00Z").getUTCDay();
 const isWk=d=>{const w=wkd(d);return w===0||w===6;};
 function daysOf(mo){ /* todos os dias de cada mês presente nos dados (ou só do mês filtrado) */
@@ -321,7 +339,7 @@ function prodCards(){
     if(list){const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
       const tot=it.rows?`<tr class="tot"><td>TOTAL</td>${cell(0,it.t[0])}${cell(1,it.t[1])}${cell(2,it.t[2])}</tr>`:"";
       tb=`<table class="pt"><thead><tr><th>${it.rows?"POLO":"PROPRIETÁRIO"}</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+list.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+tot+`</tbody></table>`;}
-    return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE ${m.week?"DA":"DO"} ${m.kind} ${m.label} · ATUALIZADO EM ${STAMP}</div><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
+    return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE ${m.week?"DA":"DO"} ${m.kind} ${m.label} · ATUALIZADO EM ${STAMP}</div><h3>${esc(nameSplit(it.name)[0])}${nameSplit(it.name)[1]?`<span class="mb ${nameSplit(it.name)[1]==="EAD"?"e":"p"}">${mshort(nameSplit(it.name)[1])}</span>`:""}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
 }
 const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 function cardPNG(it,m){
@@ -335,7 +353,10 @@ function cardPNG(it,m){
   x.fillStyle=C("--bg");x.fillRect(0,0,W,H);
   x.textAlign="left";x.fillStyle=C("--mut");x.font=`700 13px ${FONT2}`;x.fillText(title,PAD,PAD+6);
   x.fillStyle=C("--acc");x.font=`700 15px ${FONT2}`;x.fillText(cardT,PAD,PAD+34);
-  x.fillStyle=C("--fg");x.font=`700 22px ${FONT2}`;x.fillText(fit(it.name,W-PAD*2),PAD,PAD+62);
+  {const [nm,mo]=nameSplit(it.name);x.fillStyle=C("--fg");x.font=`700 22px ${FONT2}`;const nmf=fit(nm,W-PAD*2-(mo?80:0));x.fillText(nmf,PAD,PAD+62);
+    if(mo){const nw=x.measureText(nmf).width,t=mshort(mo);x.font=`700 13px ${FONT2}`;const cw2=x.measureText(t).width+22,cx=PAD+nw+12;
+      x.fillStyle=C(mo==="EAD"?"--meb":"--mpb");x.beginPath();x.roundRect?x.roundRect(cx,PAD+50,cw2,24,12):x.rect(cx,PAD+50,cw2,24);x.fill();
+      x.fillStyle=C(mo==="EAD"?"--mef":"--mpf");x.textAlign="center";x.fillText(t,cx+cw2/2,PAD+63);x.textAlign="left";}}
   const tw=(W-PAD*2-GAP*2)/3,ty=PAD+86,bg=["--insbg","--aprbg","--ok"],fg=["--insfg","--aprfg","--okfg"];
   for(let i=0;i<3;i++){const x0=PAD+i*(tw+GAP),v=it.t[i],skip=m.ex&&i<2,z=!skip&&v===0;
     x.fillStyle=skip?C("--hd"):z?C("--zero"):C(bg[i]);x.beginPath();x.roundRect?x.roundRect(x0,ty,tw,TH,10):x.rect(x0,ty,tw,TH);x.fill();
@@ -378,6 +399,32 @@ async function exportCards(){
   }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar os cards: "+(x&&x.message||x),true);}
   finally{busy(false);}
 }
+function tableH3(){
+  const open=p=>FORCE||OPEN.has(p),open2=k=>FORCE||OPEN2.has(k);
+  const mxd=maxD(),ms=[...new Set(REC.map(mk))].sort(),ds=daysOf(month);
+  const rsP=rs=>(tab==="dia"&&month)?rs.filter(r=>mk(r)===month):rs;
+  let heads,cellsFor;
+  if(tab==="own"){heads=["<th>QTD</th>","<th>% ETAPA ANTERIOR</th>"];
+    cellsFor=(rs,mi)=>{const [i,a,m]=sum(rs);const q=[i,a,m][mi];return (q>0?`<td class="${NZ[mi]}">${fmt(q)}</td>`:Z(q))+`<td class="${q===0&&mi>0?"z0":""}">${mi===0?"–":pct(q,mi===1?i:a)}</td>`;};}
+  else if(tab==="mes"){heads=ms.map(m=>`<th class="g">${mlabel(m)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
+    cellsFor=(rs,mi)=>{let t=0;return ms.map(m=>{const v=sum(rs.filter(r=>mk(r)===m))[mi];t+=v;return `<td class="l ${v?NZ[mi]:"z0"}">${fmt(v)}</td>`;}).join("")+`<td class="l${t>0?" "+NZ[mi]:""}"><b>${fmt(t)}</b></td>`;};}
+  else{heads=ds.map(d=>`<th class="${isWk(d)?"wk":""}${wkd(d)===6?" we":""}" title="${WD[wkd(d)]}">${d.slice(8)}/${d.slice(5,7)}</th>`).concat(["<th class='g'>TOTAL</th>"]);
+    cellsFor=(rs,mi)=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3+mi]);let t=0;
+      return ds.map(d=>{const v=by[d]||0;t+=v;return (d>mxd||(exenem&&isEnem(d)&&mi<2))?`<td class="fut${wkd(d)===6?" we":""}">–</td>`:`<td class="${v?NZ[mi]:"z0"}${wkd(d)===6?" we":""}">${v}</td>`;}).join("")+`<td class="l${t>0?" "+NZ[mi]:""}"><b>${fmt(t)}</b></td>`;};}
+  const nc=heads.length,blank=tab==="mes"?'<td class="l"></td>'.repeat(nc):tab==="dia"?ds.map(d=>`<td class="${wkd(d)===6?"we":""}"></td>`).join("")+'<td class="l"></td>':'<td></td>'.repeat(nc);
+  const chip=rs=>{const [i,a,m]=sum(rsP(rs));return `<small>INS ${fmt(i)} · APR ${fmt(a)} · MAT ${fmt(m)}</small>`;};
+  const leaves=(rs,ind)=>MET.map((n,mi)=>`<tr class="leaf"><td>${lf(n,ind)}</td>${cellsFor(rs,mi)}</tr>`).join("");
+  let h=`<table class="h3${tab==="mes"?" mes":""}"><thead><tr><th>${DL()}</th>${heads.join("")}</tr></thead><tbody>`;
+  for(const p of grp(V,1)){
+    h+=`<tr class="par"><td><button class="tg" data-p="${esc(p.label)}" aria-expanded="${open(p.label)}"><i>${open(p.label)?"▾":"▸"}</i>${esc(p.label)} ${chip(p.rs)}</button></td>${blank}</tr>`;
+    if(!open(p.label))continue;
+    for(const o of grp(p.rs,0,p.label)){const k=p.label+"||"+o.label;
+      h+=`<tr class="kid"><td><button class="tg" data-ind="26" style="margin-left:26px" data-o="${esc(k)}" aria-expanded="${open2(k)}"><i>${open2(k)?"▾":"▸"}</i>${esc(o.label)} ${chip(o.rs)}</button></td>${blank}</tr>`;
+      if(open2(k))h+=leaves(o.rs,52);}
+  }
+  h+=MET.map((n,mi)=>`<tr class="tot"><td>TOTAL · ${n}</td>${cellsFor(V,mi).replace(/z0/g,"")}</tr>`).join("");
+  return h+"</tbody></table>";
+}
 const DL=()=>dim==3?"POLO › PROPRIETÁRIO › ETAPA":dim==2?"POLO › PROPRIETÁRIO":dim?"POLO":"PROPRIETÁRIO";
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function setHTML(el,html){if(el._h===html)return false;el.innerHTML=html;el._h=html;return true;} /* só recria o controle se mudou: evita destruir um <select> durante o próprio evento de troca */
@@ -404,6 +451,7 @@ function render(){
   else setHTML(ctl,"");
   $("tt").textContent=titleFor();
   $("tbl").innerHTML=isProd()?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
+  if(!isProd()&&dim!==0&&MODON()){const t=$("tbl").querySelector("table");if(t)addModCol(t,splitMod?null:modSel);}
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
   {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("xc").hidden=!P;if(P)$("ex").hidden=true;$("tbl").hidden=P;$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
@@ -428,26 +476,28 @@ $("xe").onchange=e=>{exenem=e.target.checked;render();};
 $("sp").onchange=e=>{polo=e.target.value;render();};
 const fr=(n,d)=>d?n/d:null;
 const grp=(rs,d,sp)=>{const m=new Map();for(const x of rs){const a=m.get(x[d])||[];a.push(x);m.set(x[d],a);}for(const k of ROS(d,sp===undefined?spo():sp))if(!m.has(k))m.set(k,[]);return [...m.entries()].sort(byIns).map(([label,rs])=>({label,rs}));};
-function aoa3(rs0,ms,ds,title,sp){
+function aoa3(rs0,ms,ds,title,sp,mo){
   const mxd=maxD();let hd,vals;
   if(tab==="own"){hd=["QTD","% ETAPA ANTERIOR"];vals=(rs,mi)=>{const [i,a,m]=sum(rs);const q=[i,a,m][mi];return [q,mi===0?null:fr(q,mi===1?i:a)];};}
   else if(tab==="mes"){hd=[...ms.map(mlabel),"TOTAL"];vals=(rs,mi)=>{const v=ms.map(m=>sum(rs.filter(r=>mk(r)===m))[mi]);return [...v,v.reduce((a,b)=>a+b,0)];};}
   else{hd=[...ds.map(d=>d.slice(8)+"/"+d.slice(5,7)+" "+WD[wkd(d)]),"TOTAL"];vals=(rs,mi)=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[3+mi]);const v=ds.map(d=>by[d]||0);return [...v,v.reduce((a,b)=>a+b,0)];};}
   const rows=[[title],["PROPRIETÁRIO","ETAPA",...hd]];
     for(const o of grp(rs0,0,sp))for(let mi=0;mi<3;mi++)rows.push([o.label,MET[mi],...vals(o.rs,mi)]);
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  if(tab==="own")for(let i=2;i<rows.length;i++){const x=ws[XLSX.utils.encode_cell({r:i,c:3})];if(x&&x.t==="n")x.z="0.0%";}
-  ws["!cols"]=[{wch:44},{wch:8},...hd.map(()=>({wch:11}))];return ws;
+  if(mo)rows.forEach((r,i)=>{if(i>0)r.splice(1,0,i===1?"MODALIDADE":mo);});
+  const ws=XLSX.utils.aoa_to_sheet(rows),o=mo?1:0;
+  if(tab==="own")for(let i=2;i<rows.length;i++){const x=ws[XLSX.utils.encode_cell({r:i,c:3+o})];if(x&&x.t==="n")x.z="0.0%";}
+  ws["!cols"]=[{wch:44},...(mo?[{wch:12}]:[]),{wch:8},...hd.map(()=>({wch:11}))];return ws;
 }
-function aoa(recs,ls,name,ms,ds,title){
+function aoa(recs,ls,name,ms,ds,title,mo){
   const kk=MI[metric];let head,rf;
   if(tab==="own"){head=[name,"INS","APR","APR/INS","MAT","MAT/APR","MAT/INS"];rf=rs=>{const [i,a,m]=sum(rs);return [i,a,fr(a,i),m,fr(m,a),fr(m,i)];};}
   else if(tab==="mes"){head=[name,...ms.flatMap(m=>["INS","APR","MAT"].map(x=>mlabel(m)+" "+x))];rf=rs=>ms.flatMap(m=>sum(rs.filter(r=>mk(r)===m)));}
   else{head=[name,...ds.map(d=>d.slice(8)+"/"+d.slice(5,7)+" "+WD[wkd(d)]),"TOTAL"];rf=rs=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[kk]);let t=0;return [...ds.map(d=>{t+=by[d]||0;return by[d]||0;}),t];};}
   const rows=[[title],head,...ls.map(l=>[l.label,...rf(l.rs)]),["TOTAL",...rf(recs)]];
-  const ws=XLSX.utils.aoa_to_sheet(rows);
-  if(tab==="own")for(let i=2;i<rows.length;i++)[3,5,6].forEach(c=>{const x=ws[XLSX.utils.encode_cell({r:i,c})];if(x&&x.t==="n")x.z="0.0%";});
-  ws["!cols"]=[{wch:44},...head.slice(1).map(()=>({wch:11}))];return ws;
+  if(mo)rows.forEach((r,i)=>{if(i===0)return;r.splice(1,0,i===1?"MODALIDADE":i===rows.length-1?"":(mo===true?modFor(r[0]):mo));});
+  const ws=XLSX.utils.aoa_to_sheet(rows),o=mo?1:0;
+  if(tab==="own")for(let i=2;i<rows.length;i++)[3,5,6].forEach(c=>{const x=ws[XLSX.utils.encode_cell({r:i,c:c+o})];if(x&&x.t==="n")x.z="0.0%";});
+  ws["!cols"]=[{wch:44},...(mo?[{wch:12}]:[]),...head.slice(1).map(()=>({wch:11}))];return ws;
 }
 const sname=(p,used)=>{const pr=p.split(" · "),suf=pr[1]?(pr[1]==="PRESENCIAL"?"PRES":pr[1]):"";let base=pr[0].replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ");base=base.slice(0,suf?31-suf.length-1:31);let s=suf?base+" "+suf:base,n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
 const fbase=()=>"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+metric.toUpperCase())+(month?"_"+month:"")}[tab])+"_"+["PROPRIETARIO","POLO","POLO_PROPRIETARIO","POLO_PROPRIETARIO_ETAPAS"][dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
@@ -461,10 +511,10 @@ function tableImage(t,title){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0)});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),mc:td.classList.contains("mc"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p")});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
-  const fnt=c=>`${c.th||c.tot||c.par||c.ok?"700":"400"} ${c.th?12:14}px ${FONT}`;
+  const fnt=c=>`${c.th||c.tot||c.par||c.ok||c.me||c.mp?"700":"400"} ${c.th?12:14}px ${FONT}`;
   cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+c.ind;const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
   const RH=30,PAD=20,TH=64,tw=W.reduce((a,b)=>a+b,0);
   m.font=`700 16px ${FONT}`;const titleW=m.measureText(title).width;
@@ -476,14 +526,14 @@ function tableImage(t,title){
   const X=[PAD];W.forEach((w,i)=>X.push(X[i]+w));const Y0=TH;
   const H3=t.classList.contains("h3");
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
-    x.fillStyle=c.z?C("--zero"):c.ok?C("--ok"):c.ci?C("--insbg"):c.ca?C("--aprbg"):c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
+    x.fillStyle=c.z?C("--zero"):c.me?C("--meb"):c.mp?C("--mpb"):c.ok?C("--ok"):c.ci?C("--insbg"):c.ca?C("--aprbg"):c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
     if(tab==="mes"){if(c.g||c.l){x.fillStyle=C("--mut");x.fillRect(x0,y0,3,h2);}}
     else if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
-    x.fillStyle=c.z?C("--zfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
+    x.fillStyle=c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
     const ty=y0+h2/2+1;
     if(c.first){x.textAlign="left";x.fillText(c.txt,x0+12+c.ind,ty);}
-    else if(c.th&&c.cs>1){x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);}
+    else if((c.th&&c.cs>1)||c.mc){x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);}
     else{x.textAlign="right";x.fillText(c.txt,x0+w-12,ty);}});
   if(H3){cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH;
     if(c.par){x.fillStyle=C("--fg");x.fillRect(x0,y0,w,3);}else if(c.kid){x.fillStyle=C("--mut");x.fillRect(x0,y0,w,2);}
@@ -493,7 +543,7 @@ function tableImage(t,title){
 }
 const nap=()=>new Promise(r=>setTimeout(r,20));
 function busy(on,tt,s,p){$("busy").hidden=!on;["xi","xp","xc"].forEach(i=>$(i).disabled=on);if(tt)$("bt").textContent=tt;$("bs").textContent=s||"";$("pbi").style.width=(p||0)+"%";}
-const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();return d.querySelector("table");};
+const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();const t=d.querySelector("table");if((dim!==0||SPOLO!==null)&&MODON())addModCol(t,splitMod?(SPOLO!==null?modOf(SPOLO):null):modSel);return t;};
 const safe=s=>s.replace(/\/PA - /," ").replace(/[^A-Za-z0-9()_-]+/g,"_").replace(/^_+|_+$/g,"");
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
@@ -544,9 +594,9 @@ $("xp").onclick=async()=>{
     const recs=tab==="dia"?V.filter(r=>!month||mk(r)===month):V;
     const ms=[...new Set(V.map(mk))].sort(),ds=daysOf(month);
     const wb=XLSX.utils.book_new();const used=new Set();
-    if(dim<2)XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,dim),dim?"POLO":"PROPRIETÁRIO",ms,ds,titleFor()),"TABELA");
-    else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor()),"RESUMO POLOS");
-      for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,dim===3?aoa3(p.rs,ms,ds,titleFor(p.label),p.label):aoa(p.rs,grp(p.rs,0,p.label),"PROPRIETÁRIO",ms,ds,titleFor(p.label)),sname(p.label,used));}
+    if(dim<2)XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,dim),dim?"POLO":"PROPRIETÁRIO",ms,ds,titleFor(),dim===1&&MODON()?true:null),"TABELA");
+    else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor(),MODON()?true:null),"RESUMO POLOS");
+      for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,dim===3?aoa3(p.rs,ms,ds,titleFor(p.label),p.label,MODON()?mshort(modFor(p.label)):null):aoa(p.rs,grp(p.rs,0,p.label),"PROPRIETÁRIO",ms,ds,titleFor(p.label),MODON()?mshort(modFor(p.label)):null),sname(p.label,used));}
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
         await dl.save({filename:fbase()+".xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar: "+(x&&x.message||x),true);}
