@@ -183,7 +183,7 @@ function process(rows,H){
     const d=serial(r[c.di]); if(!d){semData++;continue;}
     const st=norm(r[c.st]); const apr=["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st)?1:0;
     const mat=(r[c.dm]!=null&&r[c.dm]!=="")?1:0;
-    const ow=norm(r[c.ow]||"(SEM OWNER)"),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
+    const ow=String(r[c.ow]==null||r[c.ow]===""?"(SEM OWNER)":r[c.ow]).trim().toUpperCase(),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
     const a=agg.get(k)||[ow,po,iso(d),0,0,0]; a[3]++;a[4]+=apr;a[5]+=mat; agg.set(k,a);
   }
   return {keep,rec:[...agg.values()],semData};
