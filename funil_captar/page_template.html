@@ -113,6 +113,7 @@ tr.kid td{font-size:13.5px}
 .pt th{font-size:11px;letter-spacing:.05em;background:var(--hd)}
 .pt th:first-child,.pt td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .pt td.fut{opacity:.6}
+.pt td.mc,.pt th.mc{text-align:center}
 .pt tr.tot td{font-weight:700;border-top:2px solid var(--mut)}
 .pt th,.pt td,.pt tr.tot td,.pt th:first-child,.pt td:first-child{position:static}
 .pt td:first-child{background:transparent;border-right:0}
@@ -348,15 +349,16 @@ function prodCards(){
     let tb="";
     const list=it.owners||it.rows;
     if(list){const cell=(mi,v)=>(ex&&mi!==2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
-      const tot=it.rows?`<tr class="tot"><td>TOTAL</td>${cell(0,it.t[0])}${cell(1,it.t[1])}${cell(2,it.t[2])}${cell(3,it.t[3])}</tr>`:"";
-      tb=`<table class="pt"><thead><tr><th>${it.rows?"POLO":"PROPRIETÁRIO"}</th><th>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th></tr></thead><tbody>`+list.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}${cell(3,o.t[3])}</tr>`).join("")+tot+`</tbody></table>`;}
+      const mcol=MODON(),mcell=lb=>{if(!mcol)return "";const m=modFor(lb);return `<td class="mc${m==="EAD"?" mod-e":m==="PRESENCIAL"?" mod-p":""}">${m?mshort(m):""}</td>`;};
+      const tot=it.rows?`<tr class="tot"><td>TOTAL</td>${mcol?'<td class="mc"></td>':""}${cell(0,it.t[0])}${cell(1,it.t[1])}${cell(2,it.t[2])}${cell(3,it.t[3])}</tr>`:"";
+      tb=`<table class="pt"><thead><tr><th>${it.rows?"POLO":"PROPRIETÁRIO"}</th>${mcol?'<th class="mc">MODALIDADE</th>':""}<th>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th></tr></thead><tbody>`+list.map(o=>`<tr><td>${esc(mcol?nameSplit(o.n)[0]:o.n)}</td>${mcell(it.rows?o.n:it.name)}${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}${cell(3,o.t[3])}</tr>`).join("")+tot+`</tbody></table>`;}
     return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE ${m.week?"DA":"DO"} ${m.kind} ${m.label} · ATUALIZADO EM ${STAMP}</div><h3>${esc(nameSplit(it.name)[0])}${nameSplit(it.name)[1]?`<span class="mb ${nameSplit(it.name)[1]==="EAD"?"e":"p"}">${mshort(nameSplit(it.name)[1])}</span>`:""}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}${tile(it,3)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
 }
 const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 function cardPNG(it,m){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),S=2,PAD=20,GAP=10;
   const title=titleFor().replace(" - "+titleBase(),""),cardT="PRODUTIVIDADE "+(m.week?"DA":"DO")+" "+m.kind+" "+m.label+" · ATUALIZADO EM "+STAMP,mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
-  const tw0=mm.measureText(title).width;mm.font=`700 15px ${FONT2}`;const W=Math.max(680,tw0+PAD*2,mm.measureText(cardT).width+PAD*2),RH=28,TH=100;
+  const tw0=mm.measureText(title).width;mm.font=`13px ${FONT2}`;const cvw=mm.measureText(it.conv).width;mm.font=`700 15px ${FONT2}`;const W=Math.max(MODON()?760:680,tw0+PAD*2,cvw+PAD*2,mm.measureText(cardT).width+PAD*2),RH=28,TH=100;
   const list=it.owners||it.rows,nrows=list?list.length+1+(it.rows?1:0):0;
   const H=PAD+94+TH+34+(list?nrows*RH+14:0)+30;
   const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const x=cv.getContext("2d");x.scale(S,S);x.textBaseline="middle";
@@ -378,9 +380,9 @@ function cardPNG(it,m){
   const cy=ty+TH+22;x.fillStyle=C("--mut");x.font=`13px ${FONT2}`;x.fillText(fit(it.conv,W-PAD*2),PAD,cy);
   let y=cy+22;
   if(list){
-    const cw=80,nx=PAD,tx=W-PAD-cw*4;
+    const cw=80,nx=PAD,tx=W-PAD-cw*4,cm=MODON()?84:0,mx0=tx-cm;
     x.fillStyle=C("--hd");x.fillRect(PAD,y,W-PAD*2,RH);x.fillStyle=C("--fg");x.font=`700 11px ${FONT2}`;
-    x.textAlign="left";x.fillText(it.rows?"POLO":"PROPRIETÁRIO",nx+10,y+RH/2);x.textAlign="right";["INS","APR","MAT","S/ ACEITE"].forEach((n,i)=>x.fillText(n,tx+cw*(i+1)-10,y+RH/2));
+    x.textAlign="left";x.fillText(it.rows?"POLO":"PROPRIETÁRIO",nx+10,y+RH/2);if(cm){x.textAlign="center";x.fillText("MODALIDADE",mx0+cm/2,y+RH/2);}x.textAlign="right";["INS","APR","MAT","S/ ACEITE"].forEach((n,i)=>x.fillText(n,tx+cw*(i+1)-10,y+RH/2));
     y+=RH;
     const lrows=it.rows?[...list,{n:"TOTAL",t:it.t,tot:true}]:list;
     for(const o of lrows){
@@ -388,7 +390,8 @@ function cardPNG(it,m){
       for(let i=0;i<4;i++){const v=o.t[i],skip=m.ex&&i!==2,cx=tx+cw*i;
         if(!skip){x.fillStyle=v>0?C(bg[i]):C("--zero");x.fillRect(cx,y,cw,RH);}
         x.fillStyle=skip?C("--mut"):v>0?C(fg[i]):C("--zfg");x.font=`${o.tot?"700 ":""}13px ${FONT2}`;x.textAlign="right";x.fillText(skip?"–":fmt(v),cx+cw-10,y+RH/2+1);}
-      x.fillStyle=C("--fg");x.font=`${o.tot?"700 ":""}13px ${FONT2}`;x.textAlign="left";x.fillText(fit(o.n,tx-nx-20),nx+10,y+RH/2+1);
+      x.fillStyle=C("--fg");x.font=`${o.tot?"700 ":""}13px ${FONT2}`;x.textAlign="left";x.fillText(fit(cm?nameSplit(o.n)[0]:o.n,mx0-nx-20),nx+10,y+RH/2+1);
+      if(cm&&!o.tot){const mm2=modFor(it.rows?o.n:it.name);if(mm2){x.fillStyle=C(mm2==="EAD"?"--meb":"--mpb");x.fillRect(mx0,y,cm,RH);x.fillStyle=C(mm2==="EAD"?"--mef":"--mpf");x.font="700 13px "+FONT2;x.textAlign="center";x.fillText(mshort(mm2),mx0+cm/2,y+RH/2+1);}}
       x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(PAD,y+RH-.5);x.lineTo(W-PAD,y+RH-.5);x.stroke();
       y+=RH;}
     x.strokeStyle=C("--line");x.strokeRect(PAD-.5,cy+22-.5,W-PAD*2+1,y-(cy+22)+1);
