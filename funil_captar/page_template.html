@@ -101,6 +101,10 @@ tr.kid td{font-size:13.5px}
 .pt th{font-size:11px;letter-spacing:.05em;background:var(--hd)}
 .pt th:first-child,.pt td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
 .pt td.fut{opacity:.6}
+.pt tr.tot td{font-weight:700;border-top:2px solid var(--mut)}
+.pt th,.pt td,.pt tr.tot td,.pt th:first-child,.pt td:first-child{position:static}
+.pt td:first-child{background:transparent;border-right:0}
+.pt tr.tot td:first-child{background:var(--hd)}
 tr.leaf td:first-child{color:var(--mut)}
 tr.leaf td{font-size:13.5px}
 .tg small{font-weight:500}
@@ -283,12 +287,13 @@ function prodModel(){
   const dayS=(rs,x)=>sum(rs.filter(r=>r[2]===x));
   const dl=x=>x.slice(8)+"/"+x.slice(5,7);
   const delta=(mi,v,pvv)=>{if(ex&&mi<2)return null;if(exp&&mi<2)return "";const dv=v-pvv;return dv>0?"▲ +"+fmt(dv):dv<0?"▼ "+fmt(dv):"= igual";};
+  const ps=grp(V,1).sort((a,b)=>dayS(b.rs,d)[0]-dayS(a.rs,d)[0]||dayS(b.rs,d)[2]-dayS(a.rs,d)[2]||(a.label<b.label?-1:1));
   const item=(name,rs,big)=>{const t=dayS(rs,d),p=dayS(rs,pd);
     const conv=(ex?"INS e APR do dia retirados pelo EX-ENEM":`APR/INS ${pct(t[1],t[0])} · MAT/APR ${pct(t[2],t[1])}`)+` · variação vs ${dl(pd)}`;
     let owners=null;
     if(!big)owners=grp(rs,0,name).map(o=>({n:o.label,t:dayS(o.rs,d)})).sort((a,b)=>b.t[0]-a.t[0]||b.t[1]-a.t[1]||b.t[2]-a.t[2]||(a.n<b.n?-1:a.n>b.n?1:0));
-    return {name,big,t,p,conv,owners,dl:[0,1,2].map(i=>delta(i,t[i],p[i]))};};
-  const ps=grp(V,1).sort((a,b)=>dayS(b.rs,d)[0]-dayS(a.rs,d)[0]||dayS(b.rs,d)[2]-dayS(a.rs,d)[2]||(a.label<b.label?-1:1));
+    const rows=big?ps.map(x=>({n:x.label,t:dayS(x.rs,d)})):null;
+    return {name,big,t,p,conv,owners,rows,dl:[0,1,2].map(i=>delta(i,t[i],p[i]))};};
   return {d,pd,ex,items:[item("TODOS OS POLOS",V,true),...ps.map(p=>item(p.label,p.rs,false))]};
 }
 const dfull=x=>x.slice(8)+"/"+x.slice(5,7)+"/"+x.slice(0,4);
@@ -298,8 +303,10 @@ function prodCards(){
     return `<div class="tile ${cls}"><span>${MET[mi]}</span><b>${skip?"–":fmt(v)}</b><small>${it.dl[mi]||""}</small></div>`;};
   return m.items.map(it=>{
     let tb="";
-    if(it.owners){const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
-      tb=`<table class="pt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+it.owners.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+`</tbody></table>`;}
+    const list=it.owners||it.rows;
+    if(list){const cell=(mi,v)=>(ex&&mi<2)?`<td class="fut">–</td>`:`<td class="${v>0?NZ[mi]:"z0"}">${fmt(v)}</td>`;
+      const tot=it.rows?`<tr class="tot"><td>TOTAL</td>${cell(0,it.t[0])}${cell(1,it.t[1])}${cell(2,it.t[2])}</tr>`:"";
+      tb=`<table class="pt"><thead><tr><th>${it.rows?"POLO":"PROPRIETÁRIO"}</th><th>INS</th><th>APR</th><th>MAT</th></tr></thead><tbody>`+list.map(o=>`<tr><td>${esc(o.n)}</td>${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}</tr>`).join("")+tot+`</tbody></table>`;}
     return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE DO DIA ${dfull(m.d)} · ATUALIZADO EM ${STAMP}</div><h3>${esc(it.name)}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
 }
 const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
@@ -307,8 +314,8 @@ function cardPNG(it,m){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),S=2,PAD=20,GAP=10;
   const title=titleFor().replace(" - PRODUTIVIDADE DO DIA - "+dfull(m.d),""),cardT="PRODUTIVIDADE DO DIA "+dfull(m.d)+" · ATUALIZADO EM "+STAMP,mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
   const W=Math.max(680,mm.measureText(title).width+PAD*2),RH=28,TH=100;
-  const nrows=it.owners?it.owners.length+1:0;
-  const H=PAD+94+TH+34+(it.owners?nrows*RH+14:0)+30;
+  const list=it.owners||it.rows,nrows=list?list.length+1+(it.rows?1:0):0;
+  const H=PAD+94+TH+34+(list?nrows*RH+14:0)+30;
   const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const x=cv.getContext("2d");x.scale(S,S);x.textBaseline="middle";
   const fit=(t,w)=>{if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…";};
   x.fillStyle=C("--bg");x.fillRect(0,0,W,H);
@@ -324,17 +331,18 @@ function cardPNG(it,m){
     x.font=`12px ${FONT2}`;if(it.dl[i])x.fillText(it.dl[i],x0+14,ty+84);}
   const cy=ty+TH+22;x.fillStyle=C("--mut");x.font=`13px ${FONT2}`;x.fillText(fit(it.conv,W-PAD*2),PAD,cy);
   let y=cy+22;
-  if(it.owners){
+  if(list){
     const cw=76,nx=PAD,tx=W-PAD-cw*3;
     x.fillStyle=C("--hd");x.fillRect(PAD,y,W-PAD*2,RH);x.fillStyle=C("--fg");x.font=`700 11px ${FONT2}`;
-    x.textAlign="left";x.fillText("PROPRIETÁRIO",nx+10,y+RH/2);x.textAlign="right";["INS","APR","MAT"].forEach((n,i)=>x.fillText(n,tx+cw*(i+1)-10,y+RH/2));
+    x.textAlign="left";x.fillText(it.rows?"POLO":"PROPRIETÁRIO",nx+10,y+RH/2);x.textAlign="right";["INS","APR","MAT"].forEach((n,i)=>x.fillText(n,tx+cw*(i+1)-10,y+RH/2));
     y+=RH;
-    for(const o of it.owners){
-      x.fillStyle=C("--card");x.fillRect(PAD,y,W-PAD*2,RH);
+    const lrows=it.rows?[...list,{n:"TOTAL",t:it.t,tot:true}]:list;
+    for(const o of lrows){
+      x.fillStyle=o.tot?C("--hd"):C("--card");x.fillRect(PAD,y,W-PAD*2,RH);
       for(let i=0;i<3;i++){const v=o.t[i],skip=m.ex&&i<2,cx=tx+cw*i;
         if(!skip){x.fillStyle=v>0?C(bg[i]):C("--zero");x.fillRect(cx,y,cw,RH);}
-        x.fillStyle=skip?C("--mut"):v>0?C(fg[i]):C("--zfg");x.font=`13px ${FONT2}`;x.textAlign="right";x.fillText(skip?"–":fmt(v),cx+cw-10,y+RH/2+1);}
-      x.fillStyle=C("--fg");x.font=`13px ${FONT2}`;x.textAlign="left";x.fillText(fit(o.n,tx-nx-20),nx+10,y+RH/2+1);
+        x.fillStyle=skip?C("--mut"):v>0?C(fg[i]):C("--zfg");x.font=`${o.tot?"700 ":""}13px ${FONT2}`;x.textAlign="right";x.fillText(skip?"–":fmt(v),cx+cw-10,y+RH/2+1);}
+      x.fillStyle=C("--fg");x.font=`${o.tot?"700 ":""}13px ${FONT2}`;x.textAlign="left";x.fillText(fit(o.n,tx-nx-20),nx+10,y+RH/2+1);
       x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(PAD,y+RH-.5);x.lineTo(W-PAD,y+RH-.5);x.stroke();
       y+=RH;}
     x.strokeStyle=C("--line");x.strokeRect(PAD-.5,cy+22-.5,W-PAD*2+1,y-(cy+22)+1);
