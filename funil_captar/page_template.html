@@ -51,6 +51,26 @@ table.h3 tr.kid td{border-top:2px solid var(--mut)}
 table.h3 td.we,table.h3 th.we{border-right:3px solid var(--mut)}
 td.ok{background:var(--ok);color:var(--okfg);font-weight:600}
 tr.tot td.ok{background:var(--ok)}
+#res{display:grid;gap:14px}
+#res[hidden]{display:none}
+.rbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rs{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;min-width:0}
+.rs header{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.rs h3{margin:0;font-size:15px;letter-spacing:.02em;overflow-wrap:anywhere}
+.rb{display:flex;gap:8px;flex-wrap:wrap}
+.rb button,.rbar button{padding:7px 12px;font-size:13px}
+.rtw{overflow:auto;border:1px solid var(--line);border-radius:8px}
+.rt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.rt th,.rt td,.rt th:first-child,.rt td:first-child{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;position:static;border-right:0}
+.rt th:first-child,.rt td:first-child{text-align:left;white-space:normal;min-width:200px}
+.rt th{background:var(--hd);font-size:11px;letter-spacing:.04em}
+.rt td:first-child{background:transparent}
+.rt tr.tot td{font-weight:700;background:var(--hd);border-top:2px solid var(--mut);position:static}
+td.dgo{background:var(--ok);color:var(--okfg);font-weight:700}
+td.dgw{background:var(--wk);color:var(--wkfg);font-weight:700}
+td.dgr{background:var(--zero);color:var(--zfg);font-weight:700}
+.op{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:360px;overflow:auto}
+.rsub{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mut)}
 td.t,th.t{text-align:left;white-space:normal;overflow-wrap:anywhere}
 td.t.nw{white-space:nowrap}
 table.sacl td.t:first-child,table.sacl th.t:first-child{min-width:190px}
@@ -159,12 +179,14 @@ tr.leaf td{font-size:13.5px}
   <button class="tab" role="tab" data-t="sem">Produtividade da semana</button>
   <button class="tab" role="tab" data-t="sac">S/ ACEITE</button>
   <button class="tab" role="tab" data-t="ana">Matrículas a analisar</button>
+  <button class="tab" role="tab" data-t="res">Resumo do gestor</button>
   <div class="ctl"><label class="chk" for="xe"><input type="checkbox" id="xe"> EX-ENEM</label><select id="smd" aria-label="Modalidade"><option value="">EAD + Presencial</option><option value="PRESENCIAL">Só presencial</option><option value="EAD">Só EAD</option></select><label class="chk" for="xs"><input type="checkbox" id="xs"> Separar polo: EAD x presencial</label><select id="sp" aria-label="Polo"></select>
    <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button><span id="ctl" class="ctl"></span></div>
  </div>
  <div class="tt" id="tt"></div>
  <div class="tw" id="tbl"></div>
  <div id="cards" hidden></div>
+ <div id="res" hidden></div>
  <div class="note" id="note"></div>
 </div>
 <script>
@@ -219,7 +241,7 @@ function stampOf(f){const m=f.name.match(/(\d{2})-(\d{2})-(\d{4})_(\d{2})-(\d{2}
 function titleFor(po){
   const view=["POR PROPRIETÁRIO","POR POLO","POLO › PROPRIETÁRIO","POLO › PROPRIETÁRIO › INS/APR/MAT"][dim];
   const base=tab==="own"?"TOTAL":tab==="mes"?"POR MÊS":"POR DIA"+(dim===3?"":" - "+MLAB[metric])+(month?" - "+mlabel(month):"");
-  const p=po||polo;const bs=isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;return `VISÃO CAPTAR ${STAMP} - ${bs}`+(exenem?" - EX-ENEM":"")+(modSel?" - "+modSel:"")+(ownSel.size?" - "+(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS"):"")+(p?" - "+p:"");}
+  const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;return `VISÃO CAPTAR ${STAMP} - ${bs}`+(exenem?" - EX-ENEM":"")+(modSel?" - "+modSel:"")+(ownSel.size?" - "+(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS"):"")+(p?" - "+p:"");}
 function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
 $("up").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return; setMsg("Lendo "+f.name+"…");
@@ -444,14 +466,15 @@ function tableH3(){
   h+=MET.map((n,mi)=>`<tr class="tot"><td>TOTAL · ${n}</td>${cellsFor(V,mi).replace(/z0/g,"")}</tr>`).join("");
   return h+"</tbody></table>";
 }
-function listRows(){
-  if(tab==="ana"){
+function listRows(lbl,kind){
+  const K=kind||tab,F=x=>(lbl!==undefined?x.polo===lbl:(!polo||x.polo===polo));
+  if(K==="ana"){
     const rs=ANADET.map(a=>({polo:splitMod?a[0]+" · "+a[1]:a[0],mod:a[1],owner:a[5],row:[splitMod?a[0]+" · "+a[1]:a[0],a[2],a[3],a[4],a[5],a[6],a[7]?dfull(a[7]):"",a[8]?dfull(a[8]):""]}))
-      .filter(x=>(!polo||x.polo===polo)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))).map(x=>x.row);
+      .filter(x=>F(x)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))).map(x=>x.row);
     return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO","STATUS DA INSCRIÇÃO","DATA INSCRIÇÃO","DATA MATRÍCULA"],nw:[3,5,6,7],w:[36,40,40,16,34,22,16,16],unit:["MATRÍCULA","MATRÍCULAS"],empty:"Nenhuma matrícula com status divergente nos filtros atuais.",rows:rs.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0)};
   }
   let rs=SACDET.map(a=>({polo:splitMod?a[0]+" · "+a[1]:a[0],mod:a[1],nome:a[2],curso:a[3],cpf:a[4],owner:a[5],d:a[6],pg:a[7]||""}));
-  rs=rs.filter(x=>(!polo||x.polo===polo)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))&&!(exenem&&isEnem(x.d)));
+  rs=rs.filter(x=>F(x)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))&&!(exenem&&isEnem(x.d)));
   rs.sort((a,b)=>a.polo<b.polo?-1:a.polo>b.polo?1:a.nome<b.nome?-1:a.nome>b.nome?1:0);
   return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO","DATA PAGAMENTO"],nw:[3,5],w:[36,44,44,16,38,18],unit:["INSCRIÇÃO","INSCRIÇÕES"],empty:"Nenhuma inscrição S/ ACEITE com os filtros atuais.",rows:rs.map(x=>[x.polo,x.nome,x.curso,x.cpf,x.owner,x.pg?dfull(x.pg):""])};
 }
@@ -461,6 +484,106 @@ function tableList(){
   if(!L.rows.length)h+='<tr><td class="t">'+L.empty+'</td>'+'<td class="t"></td>'.repeat(n-1)+'</tr>';
   for(const row of L.rows)h+='<tr>'+row.map((v,i)=>`<td class="t${L.nw.includes(i)?" nw":""}">${esc(v)}</td>`).join("")+'</tr>';
   return h+`<tr class="tot"><td class="t">TOTAL · ${L.rows.length} ${L.rows.length===1?L.unit[0]:L.unit[1]}</td>`+'<td class="t"></td>'.repeat(n-1)+'</tr></tbody></table>';
+}
+/* ===== Resumo do gestor: planilha + oportunidades por polo ===== */
+let RESM=null;
+const TH_INS=[2,7],TH_MAT=[7,14]; /* verde < a, amarelo < b, vermelho >= b (em dias) */
+function resumoModel(){
+  const ref=maxD(),ref7=addD(ref,-6);
+  const days=a=>a?Math.round((Date.parse(ref+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5):null;
+  const polos=grp(V,1).map(p=>{
+    const mk2=(label,rs)=>{let li="",lm="",i7=0,m7=0;
+      for(const r of rs){if(r[3]>0&&r[2]>li)li=r[2];if(r[5]>0&&r[2]>lm)lm=r[2];if(r[2]>=ref7){i7+=r[3];m7+=r[5];}}
+      return {n:label,t:sum(rs),i7,m7,li,lm,di:li?days(li):null,dm:lm?days(lm):null};};
+    const owners=grp(p.rs,0,p.label).map(o=>mk2(o.label,o.rs));
+    owners.sort((a,b)=>(b.di==null?9999:b.di)-(a.di==null?9999:a.di)||(b.dm==null?9999:b.dm)-(a.dm==null?9999:a.dm)||(a.n<b.n?-1:a.n>b.n?1:0));
+    return {label:p.label,tot:mk2("TOTAL DO POLO",p.rs),owners};
+  });
+  polos.sort((a,b)=>b.tot.t[0]-a.tot.t[0]||(a.label<b.label?-1:1));
+  return {ref,polos};
+}
+const dcls=(d,th)=>d==null?"dgr":d<th[0]?"dgo":d<th[1]?"dgw":"dgr";
+const dtxt=d=>d==null?"NUNCA":String(d);
+function oppLines(po,m){
+  const L=[],t=po.tot.t,ref=dfull(m.ref),sac=listRows(po.label,"sac").rows,ana=listRows(po.label,"ana").rows;
+  L.push("OPORTUNIDADES — "+po.label);
+  L.push("Posição: "+STAMP+" · referência dos dias: "+ref+(exenem?" · EX-ENEM ativo":""));
+  L.push("");
+  L.push("1) S/ ACEITE — "+sac.length+" inscrição(ões) paga(s) sem aceite do contrato");
+  if(sac.length)sac.forEach(r=>L.push("   • "+r[1]+" — "+r[2]+" — prop.: "+r[4]+" — pago em "+(r[5]||"s/ data")));else L.push("   • Nenhuma.");
+  L.push("");
+  L.push("2) MATRÍCULAS A ANALISAR — "+ana.length+" caso(s) com matrícula e status diferente de MATRICULADO");
+  if(ana.length)ana.forEach(r=>L.push("   • "+r[1]+" — "+r[2]+" — prop.: "+r[4]+" — status "+r[5]+" — matrícula em "+r[7]));else L.push("   • Nenhum.");
+  L.push("");
+  const conv=po.owners.map(o=>({n:o.n,v:o.t[1]-o.t[2]})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1)).slice(0,5);
+  L.push("3) APROVADOS SEM MATRÍCULA — "+(t[1]-t[2])+" aprovado(s) ainda sem matrícula (APR "+fmt(t[1])+" − MAT "+fmt(t[2])+")");
+  if(conv.length){L.push("   Maiores carteiras para converter:");conv.forEach(o=>L.push("   • "+o.n+": "+fmt(o.v)));}
+  L.push("");
+  const si=po.owners.filter(o=>o.di==null||o.di>=TH_INS[0]),sm=po.owners.filter(o=>o.dm==null||o.dm>=TH_MAT[0]);
+  L.push("4) PROPRIETÁRIOS SEM INSCRIÇÃO HÁ "+TH_INS[0]+"+ DIAS — "+si.length);
+  if(si.length)si.forEach(o=>L.push("   • "+o.n+" — "+(o.di==null?"nunca inscreveu no período":o.di+" dia(s) (última em "+dfull(o.li)+")")));else L.push("   • Todos com inscrição recente.");
+  L.push("");
+  L.push("5) PROPRIETÁRIOS SEM MATRÍCULA HÁ "+TH_MAT[0]+"+ DIAS — "+sm.length);
+  if(sm.length)sm.forEach(o=>L.push("   • "+o.n+" — "+(o.dm==null?"nunca matriculou no período":o.dm+" dia(s) (última em "+dfull(o.lm)+")")));else L.push("   • Todos com matrícula recente.");
+  return L;
+}
+function ownerRowCells(o){
+  const c=(v,i)=>`<td class="${v>0?NZ[i]:"z0"}">${fmt(v)}</td>`;
+  return c(o.t[0],0)+c(o.t[1],1)+c(o.t[2],2)+c(o.t[3],3)+c(o.i7,0)+c(o.m7,2)+`<td>${o.li?dfull(o.li):"—"}</td><td class="${dcls(o.di,TH_INS)}">${dtxt(o.di)}</td><td>${o.lm?dfull(o.lm):"—"}</td><td class="${dcls(o.dm,TH_MAT)}">${dtxt(o.dm)}</td>`;
+}
+function resumoHtml(){
+  RESM=resumoModel();const m=RESM;
+  const tile=(n,v,i)=>`<div class="tile ${v>0?NZ[i]:"z0"}"><span>${n}</span><b>${fmt(v)}</b></div>`;
+  let h=`<div class="rbar"><button type="button" data-act="zip">Baixar planilhas de todos os polos (ZIP)</button><button type="button" data-act="copyall">Copiar oportunidades de todos os polos</button><span class="note">${m.polos.length} polo(s) · referência ${dfull(m.ref)}</span></div>`;
+  for(const po of m.polos){
+    const t=po.tot.t,[nm,mo]=nameSplit(po.label);
+    h+=`<section class="rs"><header><h3>${esc(nm)}${mo?`<span class="mb ${mo==="EAD"?"e":"p"}">${mshort(mo)}</span>`:""}</h3><div class="rb"><button type="button" data-act="copy" data-p="${esc(po.label)}">Copiar oportunidades</button><button type="button" data-act="xls" data-p="${esc(po.label)}">Baixar planilha do polo</button></div></header>`;
+    h+=`<div class="tiles">${tile("INS",t[0],0)}${tile("APR",t[1],1)}${tile("MAT",t[2],2)}${tile("S/ ACEITE",t[3],3)}</div>`;
+    h+=`<div class="rsub">PLANILHA</div><div class="rtw"><table class="rt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th><th>INS 7D</th><th>MAT 7D</th><th>ÚLT. INSCRIÇÃO</th><th>DIAS S/ INSCRIÇÃO</th><th>ÚLT. MATRÍCULA</th><th>DIAS S/ MATRÍCULA</th></tr></thead><tbody>`;
+    for(const o of po.owners)h+=`<tr><td>${esc(o.n)}</td>${ownerRowCells(o)}</tr>`;
+    h+=`<tr class="tot"><td>TOTAL DO POLO</td>${ownerRowCells(po.tot)}</tr></tbody></table></div>`;
+    h+=`<div class="rsub">OPORTUNIDADES (TEXTO PARA ENVIAR)</div><pre class="op" data-p="${esc(po.label)}">${esc(oppLines(po,m).join("\n"))}</pre></section>`;
+  }
+  return h;
+}
+function polBookRows(po,m){
+  const hd=["PROPRIETÁRIO","INS","APR","MAT","S/ ACEITE","INS 7D","MAT 7D","ÚLT. INSCRIÇÃO","DIAS S/ INSCRIÇÃO","ÚLT. MATRÍCULA","DIAS S/ MATRÍCULA"];
+  const row=o=>[o.n,o.t[0],o.t[1],o.t[2],o.t[3],o.i7,o.m7,o.li?dfull(o.li):"",o.di==null?"NUNCA":o.di,o.lm?dfull(o.lm):"",o.dm==null?"NUNCA":o.dm];
+  return [["VISÃO CAPTAR "+STAMP+" - RESUMO DO GESTOR - "+po.label+" (referência dos dias: "+dfull(m.ref)+")"],hd,...po.owners.map(row),row(po.tot)];
+}
+function polBook(po,m){
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(polBookRows(po,m));ws["!cols"]=[{wch:44},...Array(10).fill({wch:15})];XLSX.utils.book_append_sheet(wb,ws,"RESUMO");
+  for(const [k,nome] of [["sac","S-ACEITE"],["ana","MATRICULAS-ANALISAR"]]){
+    const L=listRows(po.label,k);const w2=XLSX.utils.aoa_to_sheet([[ "VISÃO CAPTAR "+STAMP+" - "+(k==="sac"?"INSCRIÇÕES S/ ACEITE":"MATRÍCULAS A ANALISAR")+" - "+po.label],L.cols,...L.rows]);
+    w2["!cols"]=L.w.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,w2,nome);}
+  const wo=XLSX.utils.aoa_to_sheet(oppLines(po,m).map(x=>[x]));wo["!cols"]=[{wch:140}];XLSX.utils.book_append_sheet(wb,wo,"OPORTUNIDADES");
+  return wb;
+}
+async function copyText(txt){
+  try{await navigator.clipboard.writeText(txt);setMsg("Texto copiado.");return true;}catch(e){return false;}
+}
+function bindResumo(){
+  $("res").querySelectorAll("button[data-act]").forEach(b=>b.onclick=async()=>{
+    const act=b.dataset.act,m=RESM,po=m.polos.find(x=>x.label===b.dataset.p);
+    try{
+      if(act==="copy"||act==="copyall"){
+        const txt=act==="copy"?oppLines(po,m).join("\n"):m.polos.map(p=>oppLines(p,m).join("\n")).join("\n\n"+"—".repeat(30)+"\n\n");
+        if(!await copyText(txt)){ /* alternativa: seleciona o texto na tela */
+          const pre=act==="copy"?[...$("res").querySelectorAll("pre.op")].find(x=>x.dataset.p===po.label):$("res").querySelector("pre.op");
+          const rg=document.createRange();rg.selectNodeContents(pre);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);
+          setMsg("Não consegui copiar sozinho: o texto foi selecionado, use Ctrl+C.",true);}
+        return;}
+      const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
+      if(act==="xls"){const buf=XLSX.write(polBook(po,m),{type:"array",bookType:"xlsx"});
+        await dl.save({filename:"RESUMO_GESTOR_"+safe(po.label)+".xlsx",data:new Blob([buf])});return;}
+      if(act==="zip"){const files=[];
+        for(let i=0;i<m.polos.length;i++){const p=m.polos[i];busy(true,"Gerando planilhas…",p.label+" ("+(i+1)+" de "+m.polos.length+")",i/m.polos.length*100);await nap();
+          files.push({name:String(i+1).padStart(2,"0")+"_RESUMO_GESTOR_"+safe(p.label)+".xlsx",data:new Uint8Array(XLSX.write(polBook(p,m),{type:"array",bookType:"xlsx"}))});}
+        busy(true,"Compactando o ZIP…","",100);await nap();const zip=zipStore(files);busy(false);
+        await dl.save({filename:"RESUMOS_GESTORES_POLOS_"+m.ref+".zip",data:zip});setMsg(files.length+" planilhas geradas.");}
+    }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha: "+(x&&x.message||x),true);}
+  });
 }
 const DL=()=>dim==3?"POLO › PROPRIETÁRIO › ETAPA":dim==2?"POLO › PROPRIETÁRIO":dim?"POLO":"PROPRIETÁRIO";
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -487,11 +610,13 @@ function render(){
     $("sm").value=month;if($("sx"))$("sx").value=metric;}
   else setHTML(ctl,"");
   $("tt").textContent=titleFor();
-  $("tbl").innerHTML=isList()?tableList():isProd()?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
+  $("tbl").innerHTML=tab==="res"?"":isList()?tableList():isProd()?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   if(!isProd()&&!isList()&&dim!==0&&MODON()){const t=$("tbl").querySelector("table");if(t)addModCol(t,splitMod?null:modSel);}
   $("ex").hidden=dim<2;$("xi").textContent=dim>=2?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
-  {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("xc").hidden=!P;if(P||isList())$("ex").hidden=true;if(isList())$("sd").hidden=true;$("tbl").hidden=P;$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();}
+  {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("xc").hidden=!P;if(P||isList())$("ex").hidden=true;if(isList())$("sd").hidden=true;$("tbl").hidden=P||tab==="res";$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();
+    const R=tab==="res";$("res").hidden=!R;if(R){["sd","xp","xi","xc","ex"].forEach(i=>$(i).hidden=true);$("res").innerHTML=resumoHtml();bindResumo();}}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
+  if(tab==="res"){$("note").innerHTML="<b>Resumo do gestor:</b> um bloco por polo com a planilha (proprietários, INS, APR, MAT, S/ ACEITE, últimos 7 dias e dias sem inscrição e sem matrícula) e o texto de oportunidades pronto para copiar. Referência dos dias: <b>"+dfull(maxD())+"</b> (último dia da base). Cores: inscrição verde até 1 dia, amarelo 2 a 6, vermelho 7 ou mais; matrícula verde até 6 dias, amarelo 7 a 13, vermelho 14 ou mais. A planilha do polo traz também as abas S/ ACEITE (com CPF) e Matrículas a analisar. Respeita os filtros de polo, modalidade, proprietários e EX-ENEM.";return;}
   if(tab==="ana"){$("note").innerHTML="<b>Matrículas a analisar:</b> inscrições com Data da Matrícula preenchida e status da inscrição diferente de MATRICULADO (Resultado ou Pendente Ativação). Elas contam como INS, APR e MAT no dia da matrícula. A lista respeita os filtros de polo, modalidade e proprietários; o EX-ENEM não se aplica, porque matrículas não são retiradas.";return;}
   if(tab==="sac"){$("note").innerHTML="<b>S/ ACEITE</b> = inscrições com (Status do pagamento = PAGO <i>ou</i> Data do Pagamento preenchida) <i>e</i> (Aceite do Contrato = NÃO <i>ou</i> Data Aceite de Contrato vazia). A lista respeita os filtros de polo, modalidade, proprietários e EX-ENEM.";return;}
   if(isProd()){$("note").innerHTML=(tab==="sem"?"Produtividade da semana (domingo a sábado) escolhida. Dentro da semana, INS e APR somam os dias; a variação compara com a semana anterior inteira.":"Produtividade do dia escolhido. A variação compara com o dia anterior.")+" Filtros ativos: polo, proprietários e EX-ENEM. Cada card traz os proprietários do polo (nomes mantidos mesmo sem movimento no período). <b>INS</b> em azul, <b>APR</b> em violeta, <b>MAT</b> em verde; zero em vermelho claro.";return;}
