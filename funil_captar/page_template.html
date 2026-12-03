@@ -172,7 +172,7 @@ const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/
 const UMAP={"ALTAMIRA/PA - I(29110232)P-DP":"ALTAMIRA/PA - I(1051521)U","ANANINDEUA/PA":"BELEM/PA - III(3416206)U","TUCURUI/PA - I(29111022)U-DP":"TUCURUI/PA - I(1051620)U"};
 const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 let ANADET=__ANA__; /* [polo, modalidade, nome, curso, cpf, proprietário, status, data inscrição, data matrícula] matrículas com status diferente de MATRICULADO */
-let SACDET=__SAC__; /* [polo, modalidade, nome, curso, cpf, proprietário, data da inscrição] das inscrições S/ ACEITE */
+let SACDET=__SAC__; /* [polo, modalidade, nome, curso, cpf, proprietário, data de referência, data do pagamento] das inscrições S/ ACEITE */
 let RAWREC=__DATA__; /* [proprietário, polo, 'YYYY-MM-DD', ins, apr, mat, modalidade] */
 let REC=RAWREC,splitMod=false,modSel="";
 function rebuildREC(){REC=splitMod?RAWREC.map(r=>[r[0],r[1]+" · "+r[6],r[2],r[3],r[4],r[5],r[6],r[7]]):RAWREC;}
@@ -207,7 +207,7 @@ function process(rows,H){
     const mod=norm(r[c.fo])==="PRESENCIAL"?"PRESENCIAL":"EAD";const kk=k+"|"+mod;const pago=norm(r[c.ps])==="PAGO"||(r[c.dp]!=null&&r[c.dp]!==""),semAc=norm(r[c.ac])==="NAO"||(r[c.da]==null||r[c.da]==="");
     const sac=pago&&semAc?1:0;
     if(hasMat&&st!=="MATRICULADO")ana.push([po,mod,String(row[c.nm]==null?"":row[c.nm]).trim(),String(row[c.cu]==null?"":row[c.cu]).trim(),String(row[c.cp]==null?"":row[c.cp]).trim(),ow,String(row[c.st]).trim(),(serial(r[c.di])?iso(serial(r[c.di])):""),iso(d)]);
-    if(sac)det.push([po,mod,String(row[c.nm]==null?"":row[c.nm]).trim(),String(row[c.cu]==null?"":row[c.cu]).trim(),String(row[c.cp]==null?"":row[c.cp]).trim(),ow,iso(d)]);
+    if(sac)det.push([po,mod,String(row[c.nm]==null?"":row[c.nm]).trim(),String(row[c.cu]==null?"":row[c.cu]).trim(),String(row[c.cp]==null?"":row[c.cp]).trim(),ow,iso(d),(serial(r[c.dp])?iso(serial(r[c.dp])):"")]);
     const a=agg.get(kk)||[ow,po,iso(d),0,0,0,mod,0]; a[3]++;a[4]+=apr;a[5]+=mat;a[7]+=sac; agg.set(kk,a);
   }
   return {keep,rec:[...agg.values()],semData,det,ana};
@@ -450,10 +450,10 @@ function listRows(){
       .filter(x=>(!polo||x.polo===polo)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))).map(x=>x.row);
     return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO","STATUS DA INSCRIÇÃO","DATA INSCRIÇÃO","DATA MATRÍCULA"],nw:[3,5,6,7],w:[36,40,40,16,34,22,16,16],unit:["MATRÍCULA","MATRÍCULAS"],empty:"Nenhuma matrícula com status divergente nos filtros atuais.",rows:rs.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0)};
   }
-  let rs=SACDET.map(a=>({polo:splitMod?a[0]+" · "+a[1]:a[0],mod:a[1],nome:a[2],curso:a[3],cpf:a[4],owner:a[5],d:a[6]}));
+  let rs=SACDET.map(a=>({polo:splitMod?a[0]+" · "+a[1]:a[0],mod:a[1],nome:a[2],curso:a[3],cpf:a[4],owner:a[5],d:a[6],pg:a[7]||""}));
   rs=rs.filter(x=>(!polo||x.polo===polo)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))&&!(exenem&&isEnem(x.d)));
   rs.sort((a,b)=>a.polo<b.polo?-1:a.polo>b.polo?1:a.nome<b.nome?-1:a.nome>b.nome?1:0);
-  return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO"],nw:[3],w:[36,44,44,16,38],unit:["INSCRIÇÃO","INSCRIÇÕES"],empty:"Nenhuma inscrição S/ ACEITE com os filtros atuais.",rows:rs.map(x=>[x.polo,x.nome,x.curso,x.cpf,x.owner])};
+  return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO","DATA PAGAMENTO"],nw:[3,5],w:[36,44,44,16,38,18],unit:["INSCRIÇÃO","INSCRIÇÕES"],empty:"Nenhuma inscrição S/ ACEITE com os filtros atuais.",rows:rs.map(x=>[x.polo,x.nome,x.curso,x.cpf,x.owner,x.pg?dfull(x.pg):""])};
 }
 function tableList(){
   const L=listRows(),n=L.cols.length;
