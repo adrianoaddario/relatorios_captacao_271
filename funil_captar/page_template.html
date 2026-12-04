@@ -32,11 +32,30 @@ input[type=file]{display:none}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .tab{border-radius:8px;padding:8px 14px}
 .tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected=true]{color:#0e1116}}
-:root[data-theme="dark"] .tab[aria-selected=true]{color:#0e1116}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected=true],:root:not([data-theme="light"]) .menu .tab[aria-selected=true]{color:#0e1116}}
+:root[data-theme="dark"] .tab[aria-selected=true],:root[data-theme="dark"] .menu .tab[aria-selected=true]{color:#0e1116}
 .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 select{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .tt{font-weight:700;font-size:15px;letter-spacing:.01em;margin-bottom:-8px;min-width:0;overflow-wrap:anywhere}
+.app{display:grid;grid-template-columns:276px minmax(0,1fr);gap:20px;max-width:1760px;margin:0 auto;align-items:start}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.brand h1{font-size:19px;line-height:1.2}
+.mg{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);margin:8px 4px 2px}
+.menu{display:flex;flex-direction:column;gap:2px}
+.menu .tab{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 12px;border-radius:8px;font-size:14px}
+.menu .tab:hover{background:var(--hd)}
+.menu .tab[aria-selected=true]{background:var(--acc);color:#fff}
+.fl,.ac{display:flex;flex-direction:column;gap:8px}
+.fl .chk,.fl select,.fl .ms summary,.ac .file,.ac button{width:100%;max-width:none;text-align:left}
+.ac .file,.ac button{text-align:center}
+.fl select,.fl #sp{padding:9px 10px;max-width:none;width:100%}
+#cards[hidden]{display:none}
+.fl .ms{width:100%}
+.side .mp{position:static;box-shadow:none;width:auto;margin-top:6px}
+.main{display:flex;flex-direction:column;gap:16px;min-width:0}
+.bar2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mtog{display:none}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none;display:none}.side.open{display:flex}.mtog{display:inline-block;align-self:flex-start}}
 .tw{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;max-height:70vh}
 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:14px}
 th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -159,35 +178,50 @@ tr.leaf td{font-size:13.5px}
 .note b{color:var(--fg)}
 </style>
 <div id="busy" hidden role="status" aria-live="polite"><div class="bx"><div class="sp" aria-hidden="true"></div><b id="bt">Gerando imagens…</b><div class="pb"><i id="pbi"></i></div><span id="bs"></span></div></div>
-<div class="wrap">
- <div class="top">
-  <div><h1>Funil de captação 27.2</h1><div class="sub" id="src"></div></div>
-  <div class="btns">
+<div class="app">
+ <aside class="side" id="side" aria-label="Menu">
+  <div class="brand"><h1>Funil de captação 27.2</h1><div class="sub" id="src"></div></div>
+  <nav class="menu" role="tablist" aria-label="Relatórios">
+   <div class="mg">RELATÓRIOS</div>
+   <button class="tab" role="tab" data-t="own">Total</button>
+   <button class="tab" role="tab" data-t="mes">Por mês</button>
+   <button class="tab" role="tab" data-t="dia">Por dia</button>
+   <div class="mg">PRODUTIVIDADE</div>
+   <button class="tab" role="tab" data-t="prod">Produtividade do dia</button>
+   <button class="tab" role="tab" data-t="sem">Produtividade da semana</button>
+   <div class="mg">LISTAS</div>
+   <button class="tab" role="tab" data-t="sac">S/ ACEITE</button>
+   <button class="tab" role="tab" data-t="ana">Matrículas a analisar</button>
+   <div class="mg">GESTOR</div>
+   <button class="tab" role="tab" data-t="res">Resumo do gestor</button>
+  </nav>
+  <div class="fl">
+   <div class="mg">FILTROS</div>
+   <label class="chk" for="xs"><input type="checkbox" id="xs" checked> Separar polo: EAD x presencial</label>
+   <select id="smd" aria-label="Modalidade"><option value="">EAD + Presencial</option><option value="PRESENCIAL">Só presencial</option><option value="EAD">Só EAD</option></select>
+   <select id="sp" aria-label="Polo"></select>
+   <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details>
+   <label class="chk" for="xe"><input type="checkbox" id="xe"> EX-ENEM</label>
+  </div>
+  <div class="ac">
+   <div class="mg">DADOS</div>
    <label class="file pri" for="up" tabindex="0" id="uplbl">Subir planilha atualizada</label>
    <input id="up" type="file" accept=".xlsx,.xls">
-   <button id="th" title="Alternar tema">Tema: claro</button>
    <button id="dl" disabled title="Disponível depois de subir uma planilha">Baixar planilha tratada</button>
+   <button id="th" title="Alternar tema">Tema: claro</button>
   </div>
- </div>
- <div id="msg" class="msg" hidden></div>
- <div class="funnel" id="fun"></div>
- <div class="tabs" role="tablist">
-  <button class="tab" role="tab" data-t="own">Total</button>
-  <button class="tab" role="tab" data-t="mes">Por mês</button>
-  <button class="tab" role="tab" data-t="dia">Por dia</button>
-  <button class="tab" role="tab" data-t="prod">Produtividade do dia</button>
-  <button class="tab" role="tab" data-t="sem">Produtividade da semana</button>
-  <button class="tab" role="tab" data-t="sac">S/ ACEITE</button>
-  <button class="tab" role="tab" data-t="ana">Matrículas a analisar</button>
-  <button class="tab" role="tab" data-t="res">Resumo do gestor</button>
-  <div class="ctl"><label class="chk" for="xe"><input type="checkbox" id="xe"> EX-ENEM</label><select id="smd" aria-label="Modalidade"><option value="">EAD + Presencial</option><option value="PRESENCIAL">Só presencial</option><option value="EAD">Só EAD</option></select><label class="chk" for="xs"><input type="checkbox" id="xs"> Separar polo: EAD x presencial</label><select id="sp" aria-label="Polo"></select>
-   <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option></select><button id="ex" hidden>Expandir tudo</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button><span id="ctl" class="ctl"></span></div>
- </div>
- <div class="tt" id="tt"></div>
- <div class="tw" id="tbl"></div>
- <div id="cards" hidden></div>
- <div id="res" hidden></div>
- <div class="note" id="note"></div>
+ </aside>
+ <main class="main">
+  <button id="mt" class="mtog" type="button" aria-expanded="false" aria-controls="side">☰ Menu e filtros</button>
+  <div id="msg" class="msg" hidden></div>
+  <div class="funnel" id="fun"></div>
+  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
+  <div class="tt" id="tt"></div>
+  <div class="tw" id="tbl"></div>
+  <div id="cards" hidden></div>
+  <div id="res" hidden></div>
+  <div class="note" id="note"></div>
+ </main>
 </div>
 <script>
 const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/PA - I(1051521)U","ALTAMIRA/PA - I(29110232)P-DP","ANANINDEUA/PA","BARCARENA/PA - I(1051526)U","BELEM/PA - III(3416206)U","CAMETA/PA - I(1051541)A","IGARAPE MIRI/PA - I(11109384)U","MOJU/PA - I(15036618)U","NOVO REPARTIMENTO/PA - I(11088999)U","TAILANDIA/PA - I(1051708)U","TUCURUI/PA - I(1051620)U","TUCURUI/PA - I(29111022)U-DP","URUARA/PA - I(11108769)U"];
@@ -196,7 +230,7 @@ const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","
 let ANADET=__ANA__; /* [polo, modalidade, nome, curso, cpf, proprietário, status, data inscrição, data matrícula] matrículas com status diferente de MATRICULADO */
 let SACDET=__SAC__; /* [polo, modalidade, nome, curso, cpf, proprietário, data de referência, data do pagamento] das inscrições S/ ACEITE */
 let RAWREC=__DATA__; /* [proprietário, polo, 'YYYY-MM-DD', ins, apr, mat, modalidade] */
-let REC=RAWREC,splitMod=false,modSel="";
+let REC=RAWREC,splitMod=true,modSel="";
 function rebuildREC(){REC=splitMod?RAWREC.map(r=>[r[0],r[1]+" · "+r[6],r[2],r[3],r[4],r[5],r[6],r[7]]):RAWREC;}
 let SRC=__SRC__, STAMP="__STAMP__", ROWS=null, HDR=null, tab="own", metric="ins", month="";
 const $=id=>document.getElementById(id);
@@ -770,12 +804,14 @@ $("xp").onclick=async()=>{
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar: "+(x&&x.message||x),true);}
 };
 $("sd").onchange=e=>{dim=+e.target.value;render();};
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$("side").classList.remove("open");$("mt").setAttribute("aria-expanded","false");render();window.scrollTo(0,0);});
+$("mt").onclick=()=>{const o=$("side").classList.toggle("open");$("mt").setAttribute("aria-expanded",String(o));};
 const TH=["light","dark"],TL={light:"claro",dark:"escuro"};let th="light";
 try{const s=localStorage.getItem("cap-th");if(TH.includes(s))th=s;}catch(e){}
 function applyTh(){document.documentElement.setAttribute("data-theme",th);$("th").textContent="Tema: "+TL[th];}
 $("th").onclick=()=>{th=th==="light"?"dark":"light";try{localStorage.setItem("cap-th",th);}catch(e){}applyTh();};
 applyTh();
+rebuildREC();
 buildOwners();
 render();
 </script>
