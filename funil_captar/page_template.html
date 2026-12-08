@@ -400,10 +400,22 @@ function lab(l){ if(l.lvl===2)return lf(esc(l.label),52);
   if(l.id!==undefined)return `<button class="tg" data-p="${esc(l.id)}" aria-expanded="${OPEN.has(l.id)}"><i>${OPEN.has(l.id)?"▾":"▸"}</i>${esc(l.label)} <small>${l.kids}</small></button>`;
   return esc(l.label);}
 const rc=l=>"r"+(l.lvl===2?" kid k2":l.lvl?" kid":l.id!==undefined?" par":"");
+const CLSD=new Set([10,11,12,16,17]);
 function tableOwner(){
+  if(CLSD.has(dim))return tableOwnerPC();
   let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th><th>S/ ACEITE</th></tr></thead><tbody>";
   for(const l of lines(V)){const [i,a,m,sc]=sum(l.rs);h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>${ZC(i,0)}${ZC(a,1)}${Z(a,pct(a,i))}${ZM(m)}${Z(m,pct(m,a))}${Z(m,pct(m,i))}${ZC(sc,3)}</tr>`;}
   const [i,a,m,sc]=sum(V);return h+`<tr class="tot"><td>TOTAL</td><td class="${i>0?"ci":""}">${fmt(i)}</td><td class="${a>0?"ca":""}">${fmt(a)}</td><td>${pct(a,i)}</td><td class="${m>0?"ok":""}">${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td><td class="${sc>0?"cs":""}">${fmt(sc)}</td></tr></tbody></table>`;
+}
+function tableOwnerPC(){ /* total com participação (% INS e % MAT) de cada linha dentro do seu grupo */
+  let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th><th>S/ ACEITE</th><th>% INS</th><th>% MAT</th></tr></thead><tbody>";
+  const last=[];
+  for(const l of lines(V)){const [i,a,m,sc]=sum(l.rs);let den=V;
+    if(l.lvl>0&&last[l.lvl-1])den=last[l.lvl-1];else{const md=modOf(l.label);if(md)den=V.filter(r=>r[6]===md);}
+    last[l.lvl]=l.rs;last.length=l.lvl+1;
+    const [ti,,tm]=sum(den);
+    h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>${ZC(i,0)}${ZC(a,1)}${Z(a,pct(a,i))}${ZM(m)}${Z(m,pct(m,a))}${Z(m,pct(m,i))}${ZC(sc,3)}${Z(i,pct(i,ti))}${Z(m,pct(m,tm))}</tr>`;}
+  const [i,a,m,sc]=sum(V);return h+`<tr class="tot"><td>TOTAL</td><td class="${i>0?"ci":""}">${fmt(i)}</td><td class="${a>0?"ca":""}">${fmt(a)}</td><td>${pct(a,i)}</td><td class="${m>0?"ok":""}">${fmt(m)}</td><td>${pct(m,a)}</td><td>${pct(m,i)}</td><td class="${sc>0?"cs":""}">${fmt(sc)}</td><td>${i?"100,0%":"–"}</td><td>${m?"100,0%":"–"}</td></tr></tbody></table>`;
 }
 function tableMes(){
   const ms=[...new Set((SCOPE||V).map(mk))].sort();let h="<table class=\"mes\"><thead><tr><th rowspan=2>"+DL()+"</th>"+ms.map(m=>`<th class="g" colspan=4>${mlabel(m)}</th>`).join("")+"</tr><tr>"+ms.map(()=>"<th class='g'>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th>").join("")+"</tr></thead><tbody>";
@@ -421,7 +433,7 @@ function decorate(t){ /* modo visual suave: classes para cabeçalhos de métrica
   if(t.tBodies[0])for(const tr of t.tBodies[0].rows){const k=CLK[tr.cells[0].textContent.trim()];if(k)tr.cells[0].classList.add(k);}
   {const ZB=(dim===14||dim===16)?"k2":dim===3?"leaf":isHier(dim)?"kid":null;
    if(ZB&&t.tBodies[0]){let n=0;for(const tr of t.tBodies[0].rows){if(tr.classList.contains(ZB)){if(n%2===1)tr.classList.add("zb");n++;}else n=0;}}}
-  if(t.tHead&&t.tHead.rows.length===1&&t.tBodies[0]){const idx=[];[...t.tHead.rows[0].cells].forEach((c,i)=>{if(/^[A-Z]{3}\/[A-Z]{3}$/.test(c.textContent.trim()))idx.push(i);});
+  if(t.tHead&&t.tHead.rows.length===1&&t.tBodies[0]){const idx=[];[...t.tHead.rows[0].cells].forEach((c,i)=>{if(/^([A-Z]{3}\/[A-Z]{3}|% [A-Z]{3})$/.test(c.textContent.trim()))idx.push(i);});
     if(idx.length)for(const tr of t.tBodies[0].rows)idx.forEach(i=>tr.cells[i]&&tr.cells[i].classList.add("pcol"));}
 }
 const modOf=s=>{const m=String(s).match(/·\s*(EAD|PRESENCIAL)\b/);return m?m[1]:"";};
@@ -773,15 +785,18 @@ function aoa3(rs0,ms,ds,title,sp,mo){
   if(tab==="own")for(let i=2;i<rows.length;i++){const x=ws[XLSX.utils.encode_cell({r:i,c:3+o})];if(x&&x.t==="n")x.z="0.0%";}
   ws["!cols"]=[{wch:44},...(mo?[{wch:12}]:[]),{wch:8},...hd.map(()=>({wch:11}))];return ws;
 }
-function aoa(recs,ls,name,ms,ds,title,mo){
+function aoa(recs,ls,name,ms,ds,title,mo,nop){
   const kk=MI[metric];let head,rf;
   if(tab==="own"){head=[name,"INS","APR","APR/INS","MAT","MAT/APR","MAT/INS","S/ ACEITE"];rf=rs=>{const [i,a,m,sc]=sum(rs);return [i,a,fr(a,i),m,fr(m,a),fr(m,i),sc];};}
   else if(tab==="mes"){head=[name,...ms.flatMap(m=>["INS","APR","MAT","S/ ACEITE"].map(x=>mlabel(m)+" "+x))];rf=rs=>ms.flatMap(m=>sum(rs.filter(r=>mk(r)===m)));}
   else{head=[name,...ds.map(d=>d.slice(8)+"/"+d.slice(5,7)+" "+WD[wkd(d)]),"TOTAL"];rf=rs=>{const by={};rs.forEach(r=>by[r[2]]=(by[r[2]]||0)+r[kk]);let t=0;return [...ds.map(d=>{t+=by[d]||0;return by[d]||0;}),t];};}
-  const rows=[[title],head,...ls.map(l=>[l.label,...rf(l.rs)]),["TOTAL",...rf(recs)]];
+  const PC=tab==="own"&&CLSD.has(dim)&&!nop;let dnm=[];
+  if(PC){head=[...head,"% INS","% MAT"];let top=recs;dnm=ls.map(l=>{if(l.label.indexOf(" › ")<0){top=l.rs;return recs;}return top;});}
+  const pc2=(rs,d)=>{const [i,,m]=sum(rs),[ti,,tm]=sum(d);return [fr(i,ti),fr(m,tm)];};
+  const rows=[[title],head,...ls.map((l,k)=>[l.label,...rf(l.rs),...(PC?pc2(l.rs,dnm[k]):[])]),["TOTAL",...rf(recs),...(PC?[1,1]:[])]];
   if(mo)rows.forEach((r,i)=>{if(i===0)return;r.splice(1,0,i===1?"MODALIDADE":i===rows.length-1?"":(mo===true?modFor(r[0]):mo));});
   const ws=XLSX.utils.aoa_to_sheet(rows),o=mo?1:0;
-  if(tab==="own")for(let i=2;i<rows.length;i++)[3,5,6].forEach(c=>{const x=ws[XLSX.utils.encode_cell({r:i,c:c+o})];if(x&&x.t==="n")x.z="0.0%";});
+  if(tab==="own")for(let i=2;i<rows.length;i++)(PC?[3,5,6,8,9]:[3,5,6]).forEach(c=>{const x=ws[XLSX.utils.encode_cell({r:i,c:c+o})];if(x&&x.t==="n")x.z="0.0%";});
   ws["!cols"]=[{wch:44},...(mo?[{wch:12}]:[]),...head.slice(1).map(()=>({wch:11}))];return ws;
 }
 const sname=(p,used)=>{const pr=p.split(" · "),suf=pr[1]?(pr[1]==="PRESENCIAL"?"PRES":pr[1]):"";let base=pr[0].replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ");base=base.slice(0,suf?31-suf.length-1:31);let s=suf?base+" "+suf:base,n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
@@ -897,7 +912,7 @@ $("xp").onclick=async()=>{
     if(!isHier(dim))XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,FI[dim]),DNAME[dim],ms,ds,titleFor(),dim===1&&MODON()?true:null),"TABELA");
     else if(dim===8||dim===11||dim===15||dim===17){const ls=[];for(const c of grp(recs,PI[dim])){ls.push({label:c.label,rs:c.rs});for(const t of ((dim===15||dim===17)?grpR(c.rs,HC[dim]):grp(c.rs,HC[dim],c.label,PI[dim])))ls.push({label:c.label+" › "+t.label,rs:t.rs});}
       XLSX.utils.book_append_sheet(wb,aoa(recs,ls,DNAME[dim],ms,ds,titleFor(),null),dim===8?"CURSO-TURNO":dim===11?"CLASSIF-CANAL":dim===15?"CURSO-CANAL":"CURSO-CLASSIF");}
-    else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor(),MODON()?true:null),"RESUMO POLOS");
+    else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor(),MODON()?true:null,true),"RESUMO POLOS");
       for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,dim===3?aoa3(p.rs,ms,ds,titleFor(p.label),p.label,MODON()?mshort(modFor(p.label)):null):aoa(p.rs,(dim===14||dim===16)?lsCursoCanal(p,LEAF[dim]):grp(p.rs,HC[dim],p.label),CNAME[dim],ms,ds,titleFor(p.label),MODON()?mshort(modFor(p.label)):null),sname(p.label,used));}
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
         await dl.save({filename:fbase()+".xlsx",data:new Blob([buf])});
