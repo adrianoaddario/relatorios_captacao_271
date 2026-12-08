@@ -737,7 +737,7 @@ const sname=(p,used)=>{const pr=p.split(" · "),suf=pr[1]?(pr[1]==="PRESENCIAL"?
 const fbase=()=>isList()?(tab==="ana"?"MATRICULAS_A_ANALISAR":"S_ACEITE")+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(ownSel.size?"_PROPRIETARIOS":""):"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+({sac:"SAC"}[metric]||metric.toUpperCase()))+(month?"_"+month:"")}[tab])+"_"+({0:"PROPRIETARIO",1:"POLO",2:"POLO_PROPRIETARIO",3:"POLO_PROPRIETARIO_ETAPAS",4:"CURSO",5:"TURNO",6:"POLO_CURSO",7:"POLO_TURNO",8:"CURSO_TURNO",9:"CANAL",10:"CLASSIFICACAO",11:"CLASSIFICACAO_CANAL",12:"POLO_CLASSIFICACAO",13:"POLO_CANAL",14:"POLO_CURSO_CANAL",15:"CURSO_CANAL",16:"POLO_CURSO_CLASSIFICACAO",17:"CURSO_CLASSIFICACAO"})[dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
 function tableImage(t,title){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
-  const S=2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const S=t.rows.length>120?1.5:2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"; /* tabelas muito longas: resolução menor para o arquivo não ficar enorme */
   const m=document.createElement("canvas").getContext("2d");
   const cells=[],occ={};let nc=0;
   [...t.rows].forEach((tr,ri)=>{let ci=0;const cls=tr.className;
@@ -802,7 +802,7 @@ async function exportZip(){
     dim=sv.dim;
     for(let i=0;i<ps.length;i++){
       const p=ps[i];busy(true,"Gerando imagens…",p.label+" ("+(i+2)+" de "+total+")",(i+1)/total*100);await nap();
-      const title=titleFor(p.label);V=p.rs;dim={2:0,3:3,6:4,7:5,12:10,13:9,14:15,16:17}[sv.dim];FORCE=sv.dim===3;SPOLO=p.label;
+      const title=titleFor(p.label);V=p.rs;dim={2:0,3:3,6:4,7:5,12:10,13:9,14:15,16:17}[sv.dim];FORCE=sv.dim===3||sv.dim===14||sv.dim===16; /* abre todos os níveis nas imagens */SPOLO=p.label;
       files.push({name:String(i+1).padStart(2,"0")+"_"+safe(p.label)+".png",data:await toU8(await tableImage(curTable(),title))});
       V=all;dim=sv.dim;FORCE=false;SPOLO=null;
     }
