@@ -261,7 +261,7 @@ tr.leaf td{font-size:13.5px}
   <select id="smd" aria-label="Modalidade"><option value="">EAD + Presencial</option><option value="PRESENCIAL">Só presencial</option><option value="EAD">Só EAD</option></select>
   <select id="sp" aria-label="Polo"></select>
   <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details>
-  <label class="chk" for="xe"><input type="checkbox" id="xe"> EX-ENEM</label>
+  <label class="chk" for="xe"><input type="checkbox" id="xe" checked> EX-ENEM</label>
   <button id="fclr" type="button" class="lnk" disabled>Limpar filtros</button>
  </section>
  <main class="main">
@@ -386,7 +386,7 @@ $("dl").addEventListener("click",async()=>{
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
 });
-let V=REC,polo="",SCOPE=null,exenem=false,SPOLO=null,pday="",pweek="";const ownSel=new Set();
+let V=REC,polo="",SCOPE=null,exenem=true,SPOLO=null,pday="",pweek="";const ownSel=new Set();
 const spo=()=>SPOLO!==null?SPOLO:polo;
 /* roster: nomes que existem na base (mesmo com valores zerados por filtro de mês, EX-ENEM etc.) */
 function ROS(d,sp,si){const f=si===undefined?1:si,s=new Set();for(const r of REC){if(sp&&r[f]!==sp)continue;if(ownSel.size&&!ownSel.has(r[0]))continue;if(modSel&&r[6]!==modSel)continue;s.add(r[d]);}return s;}
@@ -759,7 +759,7 @@ function render(){
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   {const g=GRP_OF[tab];document.querySelectorAll(".pg").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.g===g)));
    document.querySelectorAll(".sub2").forEach(s=>s.classList.toggle("on",s.dataset.g===g&&s.children.length>1));
-   const n=(modSel?1:0)+(polo?1:0)+(ownSel.size?1:0)+(exenem?1:0);
+   const n=(modSel?1:0)+(polo?1:0)+(ownSel.size?1:0)+(exenem?0:1); /* EX-ENEM é o padrão: só conta como filtro se for desligado */
    $("smd").classList.toggle("on",!!modSel);$("sp").classList.toggle("on",!!polo);$("mos").classList.toggle("on",ownSel.size>0);$("xe").parentElement.classList.toggle("on",exenem);
    $("fclr").disabled=n===0;$("fclr").textContent=n?"Limpar filtros ("+n+")":"Limpar filtros";$("ft").textContent=n?"Filtros ("+n+" ativos)":"Filtros";}
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
@@ -959,7 +959,7 @@ const GRP_OF={own:"rel",mes:"rel",dia:"rel",prod:"prod",sem:"prod",sac:"lst",ana
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;LAST[GRP_OF[tab]]=tab;render();});
 document.querySelectorAll(".pg").forEach(b=>b.onclick=()=>{tab=LAST[b.dataset.g];render();});
 $("ft").onclick=()=>{const o=$("fbar").classList.toggle("open");$("ft").setAttribute("aria-expanded",String(o));};
-$("fclr").onclick=()=>{modSel="";polo="";exenem=false;ownSel.clear();$("smd").value="";$("xe").checked=false;$("ml").querySelectorAll("input").forEach(c=>c.checked=false);render();};
+$("fclr").onclick=()=>{modSel="";polo="";exenem=true;ownSel.clear();$("smd").value="";$("xe").checked=true;$("ml").querySelectorAll("input").forEach(c=>c.checked=false);render();};
 const TH=["light","dark"],TL={light:"claro",dark:"escuro"};let th="light";
 try{const s=localStorage.getItem("cap-th");if(TH.includes(s))th=s;}catch(e){}
 function applyTh(){document.documentElement.setAttribute("data-theme",th);$("th").textContent="Tema: "+TL[th];}
