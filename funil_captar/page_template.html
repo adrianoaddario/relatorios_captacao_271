@@ -333,6 +333,31 @@ function titleParts(po){
   const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;const f=[];if(exenem)f.push("EX-ENEM");if(modSel)f.push(modSel);if(ownSel.size)f.push(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS");if(p)f.push(p);return {main:`VISÃO CAPTAR ${STAMP} - ${bs}`,f};}
 function titleFor(po){const t=titleParts(po);return t.main+(t.f.length?" - "+t.f.join(" - "):"");}
 
+/* ---- última atualização guardada no banco do artefato (db), em partes compactadas ---- */
+const BUILT=Number("__BUILT__")||0;let UPLOADED=false;
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=30000)s+=String.fromCharCode.apply(null,u.subarray(i,i+30000));return btoa(s);};
+const unb64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};
+const gzip=async s=>{const cs=new CompressionStream("gzip"),w=cs.writable.getWriter();w.write(new TextEncoder().encode(s));w.close();return b64(new Uint8Array(await new Response(cs.readable).arrayBuffer()));};
+const gunzip=async s=>{const ds=new DecompressionStream("gzip"),w=ds.writable.getWriter();w.write(unb64(s));w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer());};
+async function snapSave(){
+  try{const db=await claude.use("db");if(!db)return "no";
+    const js=JSON.stringify({rec:RAWREC,det:SACDET,ana:ANADET,src:SRC,stamp:STAMP}),gzok=typeof CompressionStream==="function"&&typeof Response==="function";
+    const s=gzok?await gzip(js):js,sz=gzok?150000:70000,n=Math.max(1,Math.ceil(s.length/sz)),col=db.collection("snap");
+    for(let i=0;i<n;i++)await col.doc("p"+i).set({d:s.slice(i*sz,(i+1)*sz)});
+    const old=await col.doc("meta").get(),on=old.exists?(old.data().n||0):0;
+    await col.doc("meta").set({n,gz:gzok,src:SRC,stamp:STAMP,at:Date.now()});
+    for(let i=n;i<on;i++)await col.doc("p"+i).delete();
+    return "ok";}catch(e){return "err:"+((e&&e.message)||e);}
+}
+async function snapLoad(){
+  try{const db=await Promise.race([claude.use("db"),new Promise(r=>setTimeout(()=>r(null),10000))]);if(!db||UPLOADED)return;
+    const col=db.collection("snap"),m=await col.doc("meta").get();if(!m.exists)return;const mt=m.data();if(!(mt.at>BUILT))return;
+    let s="";for(let i=0;i<mt.n;i++){const p=await col.doc("p"+i).get();if(!p.exists)return;s+=p.data().d;}
+    const o=JSON.parse(mt.gz?await gunzip(s):s);if(UPLOADED||!o||!Array.isArray(o.rec))return;
+    RAWREC=o.rec;SACDET=o.det||[];ANADET=o.ana||[];SRC=o.src;STAMP=o.stamp;polo="";OPEN.clear();OPEN2.clear();rebuildREC();buildOwners();month="";render();
+    setMsg("Última atualização carregada: "+SRC+" (guardada em "+new Date(mt.at).toLocaleString("pt-BR")+").");
+  }catch(e){}
+}
 function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
 $("up").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return; setMsg("Lendo "+f.name+"…");
@@ -342,7 +367,9 @@ $("up").addEventListener("change",async e=>{
     HDR=all[0]; const out=process(all.slice(1),HDR);
     ROWS=out.keep; RAWREC=out.rec; SACDET=out.det; ANADET=out.ana; polo=""; OPEN.clear(); OPEN2.clear(); rebuildREC(); SRC=f.name; STAMP=stampOf(f); buildOwners(); $("dl").disabled=false;
     setMsg(fmt(all.length-1)+" linhas lidas, "+fmt(out.keep.length)+" depois dos filtros."+(out.semData?" "+out.semData+" sem Data Inscrição ficaram de fora das visões por data.":""));
-    month=""; render();
+    month=""; render(); UPLOADED=true;
+    const msg0=$("msg").textContent;setMsg(msg0+" Guardando a atualização…");
+    const rs=await snapSave();setMsg(msg0+(rs==="ok"?" Atualização guardada: vale para os próximos acessos.":rs==="no"?" Não foi possível guardar (banco indisponível): vale só nesta sessão.":" Falha ao guardar ("+rs.slice(4)+"): vale só nesta sessão."),rs!=="ok");
   }catch(x){setMsg("Não consegui processar: "+x.message,true);}
   e.target.value="";
 });
@@ -935,4 +962,5 @@ visLabel();
 rebuildREC();
 buildOwners();
 render();
+snapLoad();
 </script>
