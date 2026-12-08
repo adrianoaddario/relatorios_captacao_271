@@ -232,7 +232,7 @@ tr.leaf td{font-size:13.5px}
  <main class="main">
   <div id="msg" class="msg" hidden></div>
   <div class="funnel" id="fun"></div>
-  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option><option value="4">Ver por curso</option><option value="5">Ver por turno</option><option value="6">Hierarquia: polo › curso</option><option value="7">Hierarquia: polo › turno</option><option value="8">Hierarquia: curso › turno</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
+  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option><option value="4">Ver por curso</option><option value="5">Ver por turno</option><option value="6">Hierarquia: polo › curso</option><option value="7">Hierarquia: polo › turno</option><option value="8">Hierarquia: curso › turno</option><option value="9">Ver por canal</option><option value="10">Ver por classificação do canal</option><option value="11">Hierarquia: classificação › canal</option><option value="12">Hierarquia: polo › classificação</option><option value="13">Hierarquia: polo › canal</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
   <div class="tt" id="tt"></div>
   <div class="tw" id="tbl"></div>
   <div id="cards" hidden></div>
@@ -245,10 +245,12 @@ const UNITS=["ABAETETUBA/PA - I(15162395)U","ACARA/PA - I(11088898)U","ALTAMIRA/
 const UMAP={"ALTAMIRA/PA - I(29110232)P-DP":"ALTAMIRA/PA - I(1051521)U","ANANINDEUA/PA":"BELEM/PA - III(3416206)U","TUCURUI/PA - I(29111022)U-DP":"TUCURUI/PA - I(1051620)U"};
 const MESES=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 let ANADET=__ANA__; /* [polo, modalidade, nome, curso, cpf, proprietário, status, data inscrição, data matrícula] matrículas com status diferente de MATRICULADO */
+const CLASSIF={"ECOMMERCE-COGNA_UNOPAR":"ORGÂNICO/MÍDIA","CAPTAR":"HUNTER - POLO","ECOMMERCE-COGNA_PITAGORAS":"ORGÂNICO/MÍDIA","DISTRIBUIDORES":"ORGÂNICO/MÍDIA","ECOMMERCE-COGNA_ANHANGUERA":"ORGÂNICO/MÍDIA","CAPTAR EXPRESS":"HUNTER - POLO","REVENDEDORES":"HUNTER - CE","CHATBOT_WAPP_INTERNO":"ORGÂNICO/MÍDIA","TOMBAMENTOS E MIGRACOES":"ORGÂNICO/MÍDIA","CHATBOT_WAPP_MACRO-TRANSBORDO":"ORGÂNICO/MÍDIA"};
+const classOf=c=>CLASSIF[norm(c)]||"ORGÂNICO/MÍDIA"; /* o que não for HUNTER é ORGÂNICO/MÍDIA */
 let SACDET=__SAC__; /* [polo, modalidade, nome, curso, cpf, proprietário, data de referência, data do pagamento] das inscrições S/ ACEITE */
 let RAWREC=__DATA__; /* [proprietário, polo, 'YYYY-MM-DD', ins, apr, mat, modalidade] */
 let REC=RAWREC,splitMod=true,modSel="";
-function rebuildREC(){REC=splitMod?RAWREC.map(r=>[r[0],r[1]+" · "+r[6],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9]]):RAWREC;}
+function rebuildREC(){REC=splitMod?RAWREC.map(r=>[r[0],r[1]+" · "+r[6],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],r[10],r[11]]):RAWREC;}
 let SRC=__SRC__, STAMP="__STAMP__", ROWS=null, HDR=null, tab="own", metric="ins", month="";
 const $=id=>document.getElementById(id);
 const norm=s=>String(s==null?"":s).normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().trim();
@@ -262,7 +264,7 @@ function serial(v){ if(v==null||v==="")return null;
 const iso=d=>d.toISOString().slice(0,10);
 function process(rows,H){
   const col=n=>H.findIndex(h=>norm(h).startsWith(norm(n)));
-  const c={niv:col("Nível acadêmico"),st:col("Status inscrição"),un:col("Unidade"),ow:col("Owner"),di:col("Data Inscrição"),dm:col("Data da Matrícula"),fo:col("Formato de Oferta"),ps:col("Status do pagamento"),dp:col("Data do Pagamento"),ac:col("Aceite do Contrato"),da:col("Data Aceite de Contrato"),nm:col("Nome Completo"),cu:col("Curso/Oferta"),cp:col("CPF"),tu:col("Turno")};
+  const c={niv:col("Nível acadêmico"),st:col("Status inscrição"),un:col("Unidade"),ow:col("Owner"),di:col("Data Inscrição"),dm:col("Data da Matrícula"),fo:col("Formato de Oferta"),ps:col("Status do pagamento"),dp:col("Data do Pagamento"),ac:col("Aceite do Contrato"),da:col("Data Aceite de Contrato"),nm:col("Nome Completo"),cu:col("Curso/Oferta"),cp:col("CPF"),tu:col("Turno"),cn:col("Nome do Canal")};
   for(const k in c) if(c[k]<0) throw new Error("Coluna não encontrada: "+k);
   const keep=[]; const det=[]; const ana=[]; const agg=new Map(); let semData=0;
   const tech=3;
@@ -277,11 +279,11 @@ function process(rows,H){
     const hasMat=(r[c.dm]!=null&&r[c.dm]!==""),dMat=hasMat?serial(r[c.dm]):null,d=dMat||serial(r[c.di]); if(!d){semData++;continue;}
     const st=norm(r[c.st]); const mat=hasMat?1:0; const apr=(mat||["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st))?1:0;
     const ow=String(r[c.ow]==null||r[c.ow]===""?"(SEM OWNER)":r[c.ow]).trim().toUpperCase(),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
-    const mod=norm(r[c.fo])==="PRESENCIAL"?"PRESENCIAL":"EAD";const curso=String(row[c.cu]==null||String(row[c.cu]).trim()===""?"(SEM CURSO)":row[c.cu]).trim(),turno=String(row[c.tu]==null||String(row[c.tu]).trim()===""?"(SEM TURNO)":row[c.tu]).trim(),kk=k+"|"+mod+"|"+curso+"|"+turno;const pago=norm(r[c.ps])==="PAGO"||(r[c.dp]!=null&&r[c.dp]!==""),semAc=norm(r[c.ac])==="NAO"||(r[c.da]==null||r[c.da]==="");
+    const mod=norm(r[c.fo])==="PRESENCIAL"?"PRESENCIAL":"EAD";const curso=String(row[c.cu]==null||String(row[c.cu]).trim()===""?"(SEM CURSO)":row[c.cu]).trim(),turno=String(row[c.tu]==null||String(row[c.tu]).trim()===""?"(SEM TURNO)":row[c.tu]).trim(),canal=String(row[c.cn]==null||String(row[c.cn]).trim()===""?"(SEM CANAL)":row[c.cn]).trim(),kk=k+"|"+mod+"|"+curso+"|"+turno+"|"+canal;const pago=norm(r[c.ps])==="PAGO"||(r[c.dp]!=null&&r[c.dp]!==""),semAc=norm(r[c.ac])==="NAO"||(r[c.da]==null||r[c.da]==="");
     const sac=pago&&semAc?1:0;
     if(hasMat&&st!=="MATRICULADO")ana.push([po,mod,String(row[c.nm]==null?"":row[c.nm]).trim(),String(row[c.cu]==null?"":row[c.cu]).trim(),String(row[c.cp]==null?"":row[c.cp]).trim(),ow,String(row[c.st]).trim(),(serial(r[c.di])?iso(serial(r[c.di])):""),iso(d)]);
     if(sac)det.push([po,mod,String(row[c.nm]==null?"":row[c.nm]).trim(),String(row[c.cu]==null?"":row[c.cu]).trim(),String(row[c.cp]==null?"":row[c.cp]).trim(),ow,iso(d),(serial(r[c.dp])?iso(serial(r[c.dp])):"")]);
-    const a=agg.get(kk)||[ow,po,iso(d),0,0,0,mod,0,curso,turno]; a[3]++;a[4]+=apr;a[5]+=mat;a[7]+=sac; agg.set(kk,a);
+    const a=agg.get(kk)||[ow,po,iso(d),0,0,0,mod,0,curso,turno,canal,classOf(canal)]; a[3]++;a[4]+=apr;a[5]+=mat;a[7]+=sac; agg.set(kk,a);
   }
   return {keep,rec:[...agg.values()],semData,det,ana};
 }
@@ -290,7 +292,7 @@ function stampOf(f){const m=f.name.match(/(\d{2})-(\d{2})-(\d{4})_(\d{2})-(\d{2}
   if(m)return `${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}`;
   const d=new Date(f.lastModified||Date.now());return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;}
 function titleFor(po){
-  const view={0:"POR PROPRIETÁRIO",1:"POR POLO",2:"POLO › PROPRIETÁRIO",3:"POLO › PROPRIETÁRIO › INS/APR/MAT",4:"POR CURSO",5:"POR TURNO",6:"POLO › CURSO",7:"POLO › TURNO",8:"CURSO › TURNO"}[dim];
+  const view={0:"POR PROPRIETÁRIO",1:"POR POLO",2:"POLO › PROPRIETÁRIO",3:"POLO › PROPRIETÁRIO › INS/APR/MAT",4:"POR CURSO",5:"POR TURNO",6:"POLO › CURSO",7:"POLO › TURNO",8:"CURSO › TURNO",9:"POR CANAL",10:"POR CLASSIFICAÇÃO",11:"CLASSIFICAÇÃO › CANAL",12:"POLO › CLASSIFICAÇÃO",13:"POLO › CANAL"}[dim];
   const base=tab==="own"?"TOTAL":tab==="mes"?"POR MÊS":"POR DIA"+(dim===3?"":" - "+MLAB[metric])+(month?" - "+mlabel(month):"");
   const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;return `VISÃO CAPTAR ${STAMP} - ${bs}`+(exenem?" - EX-ENEM":"")+(modSel?" - "+modSel:"")+(ownSel.size?" - "+(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS"):"")+(p?" - "+p:"");}
 function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
@@ -313,7 +315,7 @@ $("dl").addEventListener("click",async()=>{
     const dl=await claude.use("downloads"); if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HDR,...ROWS]),"DADOS");
-    const T=[["PROPRIETARIO","POLO","DATA","INS","APR","MAT","MODALIDADE","S/ ACEITE","CURSO","TURNO"],...REC.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[2]<b[2]?-1:1)];
+    const T=[["PROPRIETARIO","POLO","DATA","INS","APR","MAT","MODALIDADE","S/ ACEITE","CURSO","TURNO","CANAL","CLASSIFICAÇÃO"],...REC.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[2]<b[2]?-1:1)];
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(T),"FUNIL_OWNER_DIA");
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
@@ -325,8 +327,8 @@ const spo=()=>SPOLO!==null?SPOLO:polo;
 function ROS(d,sp,si){const f=si===undefined?1:si,s=new Set();for(const r of REC){if(sp&&r[f]!==sp)continue;if(ownSel.size&&!ownSel.has(r[0]))continue;if(modSel&&r[6]!==modSel)continue;s.add(r[d]);}return s;}
 const byIns=(a,b)=>sum(b[1])[0]-sum(a[1])[0]||(a[0]<b[0]?-1:a[0]>b[0]?1:0);
 const isEnem=d=>/-11-(08|09|15|16)$/.test(d);let dim=0; /* 0=proprietário 1=polo 2=polo›prop. 3=polo›prop.›etapa 4=curso 5=turno 6=polo›curso 7=polo›turno */
-const FI={0:0,1:1,4:8,5:9},HC={2:0,6:8,7:9,8:9},PI={2:1,3:1,6:1,7:1,8:8},isHier=d=>d===2||d===3||d===6||d===7||d===8,isPoloHier=d=>isHier(d)&&d!==8;
-const DNAME={0:"PROPRIETÁRIO",1:"POLO",2:"POLO › PROPRIETÁRIO",3:"POLO › PROPRIETÁRIO › ETAPA",4:"CURSO",5:"TURNO",6:"POLO › CURSO",7:"POLO › TURNO",8:"CURSO › TURNO"},CNAME={2:"PROPRIETÁRIO",6:"CURSO",7:"TURNO",8:"TURNO"};
+const FI={0:0,1:1,4:8,5:9,9:10,10:11},HC={2:0,6:8,7:9,8:9,11:10,12:11,13:10},PI={2:1,3:1,6:1,7:1,8:8,11:11,12:1,13:1},isHier=d=>d===2||d===3||d===6||d===7||d===8||d===11||d===12||d===13,isPoloHier=d=>isHier(d)&&d!==8&&d!==11,NOMOD=new Set([0,4,5,8,9,10,11]);
+const DNAME={0:"PROPRIETÁRIO",1:"POLO",2:"POLO › PROPRIETÁRIO",3:"POLO › PROPRIETÁRIO › ETAPA",4:"CURSO",5:"TURNO",6:"POLO › CURSO",7:"POLO › TURNO",8:"CURSO › TURNO",9:"CANAL",10:"CLASSIFICAÇÃO",11:"CLASSIFICAÇÃO › CANAL",12:"POLO › CLASSIFICAÇÃO",13:"POLO › CANAL"},CNAME={2:"PROPRIETÁRIO",6:"CURSO",7:"TURNO",8:"TURNO",11:"CANAL",12:"CLASSIFICAÇÃO",13:"CANAL"};
 function sum(rs){return rs.reduce((a,r)=>[a[0]+r[3],a[1]+r[4],a[2]+r[5],a[3]+(r[7]||0)],[0,0,0,0]);}
 function owners(rs,sp,idx,si){idx=idx===undefined?FI[dim]:idx;const m=new Map();for(const r of rs){const a=m.get(r[idx])||[];a.push(r);m.set(r[idx],a);}for(const k of ROS(idx,sp===undefined?spo():sp,sp===undefined?undefined:si))if(!m.has(k))m.set(k,[]);return [...m.entries()].sort(byIns);}
 function funnel(){
@@ -645,7 +647,7 @@ function render(){
   const PL=[...new Set(REC.map(r=>r[1]))].sort();if(polo&&!PL.includes(polo))polo="";
   setHTML($("sp"),'<option value="">Todos os polos</option>'+PL.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join(""));$("sp").value=polo;
   const B0=(ownSel.size||modSel)?REC.filter(r=>(!ownSel.size||ownSel.has(r[0]))&&(!modSel||r[6]===modSel)):REC;
-  const BASE=exenem?B0.map(r=>isEnem(r[2])?[r[0],r[1],r[2],0,0,r[5],r[6],0,r[8],r[9]]:r):B0;
+  const BASE=exenem?B0.map(r=>isEnem(r[2])?[r[0],r[1],r[2],0,0,r[5],r[6],0,r[8],r[9],r[10],r[11]]:r):B0;
   V=polo?BASE.filter(r=>r[1]===polo):BASE;
   $("sd").value=dim;
   $("src").textContent="Fonte: "+SRC+" · Graduação, 12 polos válidos, sem “Não Integrado” · datas pela Data da Matrícula (quando houver) ou Data Inscrição";
@@ -669,7 +671,7 @@ function render(){
   else setHTML(ctl,"");
   $("tt").textContent=titleFor();
   $("tbl").innerHTML=tab==="res"?"":isList()?tableList():isProd()?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
-  if(!isProd()&&!isList()&&dim!==0&&dim!==4&&dim!==5&&dim!==8&&MODON()){const t=$("tbl").querySelector("table");if(t)addModCol(t,splitMod?null:modSel);}
+  if(!isProd()&&!isList()&&!NOMOD.has(dim)&&MODON()){const t=$("tbl").querySelector("table");if(t)addModCol(t,splitMod?null:modSel);}
   $("ex").hidden=!isHier(dim);$("xi").textContent=isPoloHier(dim)?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
   {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("xc").hidden=!P;if(P||isList())$("ex").hidden=true;if(isList())$("sd").hidden=true;$("tbl").hidden=P||tab==="res";$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();
     const R=tab==="res";$("res").hidden=!R;if(R){["sd","xp","xi","xc","ex"].forEach(i=>$(i).hidden=true);$("res").innerHTML=resumoHtml();bindResumo();}}
@@ -722,7 +724,7 @@ function aoa(recs,ls,name,ms,ds,title,mo){
   ws["!cols"]=[{wch:44},...(mo?[{wch:12}]:[]),...head.slice(1).map(()=>({wch:11}))];return ws;
 }
 const sname=(p,used)=>{const pr=p.split(" · "),suf=pr[1]?(pr[1]==="PRESENCIAL"?"PRES":pr[1]):"";let base=pr[0].replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ");base=base.slice(0,suf?31-suf.length-1:31);let s=suf?base+" "+suf:base,n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
-const fbase=()=>isList()?(tab==="ana"?"MATRICULAS_A_ANALISAR":"S_ACEITE")+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(ownSel.size?"_PROPRIETARIOS":""):"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+({sac:"SAC"}[metric]||metric.toUpperCase()))+(month?"_"+month:"")}[tab])+"_"+({0:"PROPRIETARIO",1:"POLO",2:"POLO_PROPRIETARIO",3:"POLO_PROPRIETARIO_ETAPAS",4:"CURSO",5:"TURNO",6:"POLO_CURSO",7:"POLO_TURNO",8:"CURSO_TURNO"})[dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
+const fbase=()=>isList()?(tab==="ana"?"MATRICULAS_A_ANALISAR":"S_ACEITE")+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(ownSel.size?"_PROPRIETARIOS":""):"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+({sac:"SAC"}[metric]||metric.toUpperCase()))+(month?"_"+month:"")}[tab])+"_"+({0:"PROPRIETARIO",1:"POLO",2:"POLO_PROPRIETARIO",3:"POLO_PROPRIETARIO_ETAPAS",4:"CURSO",5:"TURNO",6:"POLO_CURSO",7:"POLO_TURNO",8:"CURSO_TURNO",9:"CANAL",10:"CLASSIFICACAO",11:"CLASSIFICACAO_CANAL",12:"POLO_CLASSIFICACAO",13:"POLO_CANAL"})[dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
 function tableImage(t,title){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
   const S=2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
@@ -765,7 +767,7 @@ function tableImage(t,title){
 }
 const nap=()=>new Promise(r=>setTimeout(r,20));
 function busy(on,tt,s,p){$("busy").hidden=!on;["xi","xp","xc"].forEach(i=>$(i).disabled=on);if(tt)$("bt").textContent=tt;$("bs").textContent=s||"";$("pbi").style.width=(p||0)+"%";}
-const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();const t=d.querySelector("table");if(((dim!==0&&dim!==4&&dim!==5)||SPOLO!==null)&&MODON())addModCol(t,splitMod?(SPOLO!==null?modOf(SPOLO):null):modSel);return t;};
+const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();const t=d.querySelector("table");if((!NOMOD.has(dim)||SPOLO!==null)&&MODON())addModCol(t,splitMod?(SPOLO!==null?modOf(SPOLO):null):modSel);return t;};
 const safe=s=>s.replace(/\/PA - /," ").replace(/[^A-Za-z0-9()_-]+/g,"_").replace(/^_+|_+$/g,"");
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
@@ -790,7 +792,7 @@ async function exportZip(){
     dim=sv.dim;
     for(let i=0;i<ps.length;i++){
       const p=ps[i];busy(true,"Gerando imagens…",p.label+" ("+(i+2)+" de "+total+")",(i+1)/total*100);await nap();
-      const title=titleFor(p.label);V=p.rs;dim={2:0,3:3,6:4,7:5}[sv.dim];FORCE=sv.dim===3;SPOLO=p.label;
+      const title=titleFor(p.label);V=p.rs;dim={2:0,3:3,6:4,7:5,12:10,13:9}[sv.dim];FORCE=sv.dim===3;SPOLO=p.label;
       files.push({name:String(i+1).padStart(2,"0")+"_"+safe(p.label)+".png",data:await toU8(await tableImage(curTable(),title))});
       V=all;dim=sv.dim;FORCE=false;SPOLO=null;
     }
@@ -821,8 +823,8 @@ $("xp").onclick=async()=>{
     const ms=[...new Set(V.map(mk))].sort(),ds=daysOf(month);
     const wb=XLSX.utils.book_new();const used=new Set();
     if(!isHier(dim))XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,FI[dim]),DNAME[dim],ms,ds,titleFor(),dim===1&&MODON()?true:null),"TABELA");
-    else if(dim===8){const ls=[];for(const c of grp(recs,8)){ls.push({label:c.label,rs:c.rs});for(const t of grp(c.rs,9,c.label,8))ls.push({label:c.label+" › "+t.label,rs:t.rs});}
-      XLSX.utils.book_append_sheet(wb,aoa(recs,ls,"CURSO › TURNO",ms,ds,titleFor(),null),"CURSO-TURNO");}
+    else if(dim===8||dim===11){const ls=[];for(const c of grp(recs,PI[dim])){ls.push({label:c.label,rs:c.rs});for(const t of grp(c.rs,HC[dim],c.label,PI[dim]))ls.push({label:c.label+" › "+t.label,rs:t.rs});}
+      XLSX.utils.book_append_sheet(wb,aoa(recs,ls,DNAME[dim],ms,ds,titleFor(),null),dim===8?"CURSO-TURNO":"CLASSIF-CANAL");}
     else{used.add("RESUMO POLOS");XLSX.utils.book_append_sheet(wb,aoa(recs,grp(recs,1),"POLO",ms,ds,titleFor(),MODON()?true:null),"RESUMO POLOS");
       for(const p of grp(recs,1))XLSX.utils.book_append_sheet(wb,dim===3?aoa3(p.rs,ms,ds,titleFor(p.label),p.label,MODON()?mshort(modFor(p.label)):null):aoa(p.rs,grp(p.rs,HC[dim],p.label),CNAME[dim],ms,ds,titleFor(p.label),MODON()?mshort(modFor(p.label)):null),sname(p.label,used));}
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
