@@ -106,7 +106,7 @@ tr.tot td.ok{background:var(--ok)}
 td.dgo{background:var(--ok);color:var(--okfg);font-weight:700}
 td.dgw{background:var(--wk);color:var(--wkfg);font-weight:700}
 td.dgr{background:var(--zero);color:var(--zfg);font-weight:700}
-.op{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:360px;overflow:auto}
+.op{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Color Emoji",sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;max-height:360px;overflow:auto}
 .rsub{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mut)}
 td.t,th.t{text-align:left;white-space:normal;overflow-wrap:anywhere}
 td.t.nw{white-space:nowrap}
@@ -656,27 +656,35 @@ function resumoModel(){
 }
 const dcls=(d,th)=>d==null?"dgr":d<th[0]?"dgo":d<th[1]?"dgw":"dgr";
 const dtxt=d=>d==null?"NUNCA":String(d);
-function oppLines(po,m){
-  const L=[],t=po.tot.t,ref=dfull(m.ref),sac=listRows(po.label,"sac").rows,ana=listRows(po.label,"ana").rows;
-  L.push("OPORTUNIDADES — "+po.label);
-  L.push("Posição: "+STAMP+" · referência dos dias: "+ref+(exenem?" · EX-ENEM ativo":""));
+function oppLines(po,m){ /* texto pronto para WhatsApp: *negrito*, _itálico_, emojis e semáforo */
+  const L=[],t=po.tot.t,ref=dfull(m.ref),sac=listRows(po.label,"sac").rows,ana=listRows(po.label,"ana").rows,[nm,mo]=nameSplit(po.label),LN="━━━━━━━━━━━━━━━━━━";
+  const cn=x=>String(x==null?"":x).replace(/^#\s*/,"").trim(),dd=n=>n+(n===1?" dia":" dias");
+  L.push("📊 *OPORTUNIDADES — "+nm+"*"+(mo?" ("+mo+")":""));
+  L.push("🗓️ _Posição: "+STAMP+" · dias contados até "+ref+(exenem?" · EX-ENEM ativo":"")+"_");
   L.push("");
-  L.push("1) S/ ACEITE — "+sac.length+" inscrição(ões) paga(s) sem aceite do contrato");
-  if(sac.length)sac.forEach(r=>L.push("   • "+r[1]+" — "+r[2]+" — prop.: "+r[4]+" — pago em "+(r[5]||"s/ data")));else L.push("   • Nenhuma.");
-  L.push("");
-  L.push("2) MATRÍCULAS A ANALISAR — "+ana.length+" caso(s) com matrícula e status diferente de MATRICULADO");
-  if(ana.length)ana.forEach(r=>L.push("   • "+r[1]+" — "+r[2]+" — prop.: "+r[4]+" — status "+r[5]+" — matrícula em "+r[7]));else L.push("   • Nenhum.");
-  L.push("");
+  L.push("*📈 RESUMO DO POLO*");
+  L.push("📥 INS *"+fmt(t[0])+"*  ·  ✅ APR *"+fmt(t[1])+"*  ·  🎓 MAT *"+fmt(t[2])+"*  ·  ⚠️ S/ ACEITE *"+fmt(t[3])+"*");
+  L.push("_APR/INS "+pct(t[1],t[0])+" · MAT/APR "+pct(t[2],t[1])+" · MAT/INS "+pct(t[2],t[0])+"_");
+  L.push(LN);
+  L.push("1️⃣ *S/ ACEITE* — "+sac.length+(sac.length===1?" aluno pagou e ainda não aceitou":" alunos pagaram e ainda não aceitaram")+" o contrato");
+  if(sac.length){L.push("👉 _Ação: contatar o aluno e concluir o aceite hoje._");sac.forEach(r=>L.push("🔸 *"+r[1]+"* — "+r[2]+"\n      👤 "+cn(r[4])+" · 💳 pago em "+(r[5]||"s/ data")));}else L.push("✅ Nenhuma pendência.");
+  L.push(LN);
+  L.push("2️⃣ *MATRÍCULAS A ANALISAR* — "+ana.length+(ana.length===1?" caso":" casos")+" com matrícula e status diferente de MATRICULADO");
+  if(ana.length){L.push("👉 _Ação: conferir o status no sistema e regularizar._");ana.forEach(r=>L.push("🔸 *"+r[1]+"* — "+r[2]+"\n      👤 "+cn(r[4])+" · 📌 "+r[5]+" · 🎓 matrícula em "+r[7]));}else L.push("✅ Nenhum caso.");
+  L.push(LN);
   const conv=po.owners.map(o=>({n:o.n,v:o.t[1]-o.t[2]})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1)).slice(0,5);
-  L.push("3) APROVADOS SEM MATRÍCULA — "+(t[1]-t[2])+" aprovado(s) ainda sem matrícula (APR "+fmt(t[1])+" − MAT "+fmt(t[2])+")");
-  if(conv.length){L.push("   Maiores carteiras para converter:");conv.forEach(o=>L.push("   • "+o.n+": "+fmt(o.v)));}
-  L.push("");
+  L.push("3️⃣ *APROVADOS SEM MATRÍCULA* — "+(t[1]-t[2])+" aprovado(s) para converter _(APR "+fmt(t[1])+" − MAT "+fmt(t[2])+")_");
+  if(conv.length){L.push("👉 _Ação: priorizar o contato com estes aprovados._");L.push("🏆 *Maiores carteiras:*");conv.forEach((o,k)=>L.push((["🥇","🥈","🥉","🔹","🔹"][k])+" "+cn(o.n)+" — *"+fmt(o.v)+"*"));}
+  L.push(LN);
   const si=po.owners.filter(o=>o.di==null||o.di>=TH_INS[0]),sm=po.owners.filter(o=>o.dm==null||o.dm>=TH_MAT[0]);
-  L.push("4) PROPRIETÁRIOS SEM INSCRIÇÃO HÁ "+TH_INS[0]+"+ DIAS — "+si.length);
-  if(si.length)si.forEach(o=>L.push("   • "+o.n+" — "+(o.di==null?"nunca inscreveu no período":o.di+" dia(s) (última em "+dfull(o.li)+")")));else L.push("   • Todos com inscrição recente.");
+  L.push("4️⃣ *SEM INSCRIÇÃO HÁ "+TH_INS[0]+"+ DIAS* — "+si.length+(si.length===1?" proprietário":" proprietários"));
+  if(si.length)si.forEach(o=>L.push((o.di==null?"⚫":o.di>=TH_INS[1]?"🔴":"🟡")+" "+cn(o.n)+" — "+(o.di==null?"_nunca inscreveu no período_":"*"+dd(o.di)+"* _(última em "+dfull(o.li)+")_")));else L.push("✅ Todos com inscrição recente.");
+  L.push(LN);
+  L.push("5️⃣ *SEM MATRÍCULA HÁ "+TH_MAT[0]+"+ DIAS* — "+sm.length+(sm.length===1?" proprietário":" proprietários"));
+  if(sm.length)sm.forEach(o=>L.push((o.dm==null?"⚫":o.dm>=TH_MAT[1]?"🔴":"🟡")+" "+cn(o.n)+" — "+(o.dm==null?"_nunca matriculou no período_":"*"+dd(o.dm)+"* _(última em "+dfull(o.lm)+")_")));else L.push("✅ Todos com matrícula recente.");
   L.push("");
-  L.push("5) PROPRIETÁRIOS SEM MATRÍCULA HÁ "+TH_MAT[0]+"+ DIAS — "+sm.length);
-  if(sm.length)sm.forEach(o=>L.push("   • "+o.n+" — "+(o.dm==null?"nunca matriculou no período":o.dm+" dia(s) (última em "+dfull(o.lm)+")")));else L.push("   • Todos com matrícula recente.");
+  L.push("_Legenda: 🟡 atenção · 🔴 crítico · ⚫ sem registro no período_");
+  L.push("💪 Vamos virar esses números!");
   return L;
 }
 function ownerRowCells(o){
