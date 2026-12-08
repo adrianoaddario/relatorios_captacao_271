@@ -815,7 +815,7 @@ function tableImage(t,title,sub){
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
   const fnt=c=>`${c.th||c.tot||c.par||c.ok||c.me||c.mp||c.mz?"700":"400"} ${c.th?12:14}px ${FONT}`;
-  cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+c.ind;const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
+  cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+c.ind+(c.cl?18:0);const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
   const RH=30,PAD=20,TH=sub?88:64,tw=W.reduce((a,b)=>a+b,0);
   m.font=`700 16px ${FONT}`;let titleW=m.measureText(title).width;if(sub){m.font=`13px ${FONT}`;titleW=Math.max(titleW,m.measureText(sub).width);}
   const width=Math.max(tw,titleW)+PAD*2,height=TH+nr*RH+PAD+16;
