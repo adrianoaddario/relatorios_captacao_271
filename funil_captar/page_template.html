@@ -3,9 +3,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 /* Layout: cabeçalho com upload, linha de totais do funil, abas (Proprietário / Mês / Dia) com tabelas densas */
-:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff;--zero:#fde4e4;--zfg:#b42318;--wk:#ffe066;--wkfg:#3d3000;--ok:#c9f0d9;--okfg:#0a5c38;--insbg:#d6e6fb;--insfg:#1a4b94;--aprbg:#e4dcf8;--aprfg:#4a2b9a;--meb:#fbd9ec;--mef:#86185a;--mpb:#ffe0c2;--mpf:#8a3a00;--sacbg:#c7ecf5;--sacfg:#065a78;--sac:#2aa3c4}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;--meb:#4a1d37;--mef:#ffb3da;--mpb:#4f2b0f;--mpf:#ffc89a;--sacbg:#0f3b4a;--sacfg:#8fdcf2;--sac:#3bb7da;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;--meb:#4a1d37;--mef:#ffb3da;--mpb:#4f2b0f;--mpf:#ffc89a;--sacbg:#0f3b4a;--sacfg:#8fdcf2;--sac:#3bb7da;color-scheme:dark}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#14181f;--mut:#5d6675;--line:#e1e5eb;--acc:#0b5fff;--ins:#8aa4d6;--apr:#3f6fd1;--mat:#0a8f5b;--warn:#b45309;--hd:#eef1f6;--hot:#e6efff;--zero:#fde4e4;--zfg:#b42318;--wk:#ffe066;--wkfg:#3d3000;--ok:#c9f0d9;--okfg:#0a5c38;--insbg:#d6e6fb;--insfg:#1a4b94;--aprbg:#e4dcf8;--aprfg:#4a2b9a;--meb:#fbd9ec;--mef:#86185a;--mpb:#ffe0c2;--mpf:#8a3a00;--sacbg:#c7ecf5;--sacfg:#065a78;--sac:#2aa3c4;--ai:#3a79d8;--aa:#7a55d6;--am:#12a06a;--as:#22a1c3;--tree:#c5ccd8;--hd2:#f0f3f9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;--meb:#4a1d37;--mef:#ffb3da;--mpb:#4f2b0f;--mpf:#ffc89a;--sacbg:#0f3b4a;--sacfg:#8fdcf2;--sac:#3bb7da;--ai:#6b9bff;--aa:#b39dff;--am:#37c98d;--as:#5ac8e6;--tree:#3a4454;--hd2:#1d2430;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--fg:#e8ebf0;--mut:#98a2b3;--line:#2a313c;--acc:#6b9bff;--ins:#51648a;--apr:#6b9bff;--mat:#37c98d;--warn:#f0a35c;--hd:#1e242d;--hot:#1c2a45;--zero:#4a2226;--zfg:#ffa8a0;--wk:#5c4a00;--wkfg:#ffe58a;--ok:#14452f;--okfg:#7be3ae;--insbg:#1c3358;--insfg:#9cc0ff;--aprbg:#33265c;--aprfg:#c6b4ff;--meb:#4a1d37;--mef:#ffb3da;--mpb:#4f2b0f;--mpf:#ffc89a;--sacbg:#0f3b4a;--sacfg:#8fdcf2;--sac:#3bb7da;--ai:#6b9bff;--aa:#b39dff;--am:#37c98d;--as:#5ac8e6;--tree:#3a4454;--hd2:#1d2430;color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 "Hanken Grotesk",system-ui,sans-serif;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -113,6 +113,31 @@ td.t.nw{white-space:nowrap}
 table.sacl td.t:first-child,table.sacl th.t:first-child{min-width:190px}
 table.sacl th.t{white-space:nowrap}
 td.mc,th.mc{text-align:center}
+.pill{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em}
+.tt{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.tt b{font-size:15px}
+.tf{display:flex;flex-wrap:wrap;gap:6px}
+.fc{display:inline-block;background:var(--hd);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600;color:var(--mut)}
+table.soft th.hi{box-shadow:inset 0 -3px 0 var(--ai)}
+table.soft th.ha{box-shadow:inset 0 -3px 0 var(--aa)}
+table.soft th.hm{box-shadow:inset 0 -3px 0 var(--am)}
+table.soft th.hs{box-shadow:inset 0 -3px 0 var(--as)}
+table.soft td.ci,table.soft td.ca,table.soft td.ok,table.soft td.cs{background:transparent}
+table.soft tr.par td.ci,table.soft tr.tot td.ci{background:var(--insbg)}
+table.soft tr.par td.ca,table.soft tr.tot td.ca{background:var(--aprbg)}
+table.soft tr.par td.ok,table.soft tr.tot td.ok{background:var(--ok)}
+table.soft tr.par td.cs,table.soft tr.tot td.cs{background:var(--sacbg)}
+table.soft td.z0,table.soft tr.par td.z0,table.soft tr.tot td.z0{background:transparent;color:var(--mut);opacity:.55}
+table.soft tr.par td{background-color:var(--hd2)}
+table.soft tr.par td:first-child{background-color:var(--hd2)}
+table.soft tr.par td.mod-e,table.soft tr.par td.mod-p{background-color:var(--hd2)}
+table.soft td.pcol{color:var(--mut)}
+table.soft td.mod-e,table.soft td.mod-p{background:transparent}
+table.soft td.mod-e .pill{background:var(--meb);color:var(--mef)}
+table.soft td.mod-p .pill{background:var(--mpb);color:var(--mpf)}
+table.soft tr.kid td:first-child,table.soft tr.leaf td:first-child{background-image:linear-gradient(var(--tree),var(--tree));background-size:2px 100%;background-repeat:no-repeat;background-position:18px 0}
+table.soft tr.k2 td:first-child,table.soft tr.leaf td:first-child{background-image:linear-gradient(var(--tree),var(--tree)),linear-gradient(var(--tree),var(--tree));background-size:2px 100%,2px 100%;background-repeat:no-repeat;background-position:18px 0,44px 0}
+table.soft tbody tr:hover td:first-child{background-color:var(--hd)}
 td.mod-e{background:var(--meb);color:var(--mef);font-weight:700}
 td.mod-p{background:var(--mpb);color:var(--mpf);font-weight:700}
 .mb{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.05em;vertical-align:middle}
@@ -232,7 +257,7 @@ tr.leaf td{font-size:13.5px}
  <main class="main">
   <div id="msg" class="msg" hidden></div>
   <div class="funnel" id="fun"></div>
-  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option><option value="4">Ver por curso</option><option value="5">Ver por turno</option><option value="6">Hierarquia: polo › curso</option><option value="7">Hierarquia: polo › turno</option><option value="8">Hierarquia: curso › turno</option><option value="9">Ver por canal</option><option value="10">Ver por classificação do canal</option><option value="11">Hierarquia: classificação › canal</option><option value="12">Hierarquia: polo › classificação</option><option value="13">Hierarquia: polo › canal</option><option value="14">Hierarquia: polo › curso › canal</option><option value="15">Hierarquia: curso › canal</option><option value="16">Hierarquia: polo › curso › classificação</option><option value="17">Hierarquia: curso › classificação</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
+  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option><option value="4">Ver por curso</option><option value="5">Ver por turno</option><option value="6">Hierarquia: polo › curso</option><option value="7">Hierarquia: polo › turno</option><option value="8">Hierarquia: curso › turno</option><option value="9">Ver por canal</option><option value="10">Ver por classificação do canal</option><option value="11">Hierarquia: classificação › canal</option><option value="12">Hierarquia: polo › classificação</option><option value="13">Hierarquia: polo › canal</option><option value="14">Hierarquia: polo › curso › canal</option><option value="15">Hierarquia: curso › canal</option><option value="16">Hierarquia: polo › curso › classificação</option><option value="17">Hierarquia: curso › classificação</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="vis" type="button" title="Alternar entre cores suaves e cores completas">Cores: suaves</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
   <div class="tt" id="tt"></div>
   <div class="tw" id="tbl"></div>
   <div id="cards" hidden></div>
@@ -291,10 +316,12 @@ const p2=n=>String(n).padStart(2,"0");
 function stampOf(f){const m=f.name.match(/(\d{2})-(\d{2})-(\d{4})_(\d{2})-(\d{2})/);
   if(m)return `${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}`;
   const d=new Date(f.lastModified||Date.now());return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;}
-function titleFor(po){
+function titleParts(po){
   const view={0:"POR PROPRIETÁRIO",1:"POR POLO",2:"POLO › PROPRIETÁRIO",3:"POLO › PROPRIETÁRIO › INS/APR/MAT",4:"POR CURSO",5:"POR TURNO",6:"POLO › CURSO",7:"POLO › TURNO",8:"CURSO › TURNO",9:"POR CANAL",10:"POR CLASSIFICAÇÃO",11:"CLASSIFICAÇÃO › CANAL",12:"POLO › CLASSIFICAÇÃO",13:"POLO › CANAL",14:"POLO › CURSO › CANAL",15:"CURSO › CANAL",16:"POLO › CURSO › CLASSIFICAÇÃO",17:"CURSO › CLASSIFICAÇÃO"}[dim];
   const base=tab==="own"?"TOTAL":tab==="mes"?"POR MÊS":"POR DIA"+(dim===3?"":" - "+MLAB[metric])+(month?" - "+mlabel(month):"");
-  const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;return `VISÃO CAPTAR ${STAMP} - ${bs}`+(exenem?" - EX-ENEM":"")+(modSel?" - "+modSel:"")+(ownSel.size?" - "+(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS"):"")+(p?" - "+p:"");}
+  const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;const f=[];if(exenem)f.push("EX-ENEM");if(modSel)f.push(modSel);if(ownSel.size)f.push(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS");if(p)f.push(p);return {main:`VISÃO CAPTAR ${STAMP} - ${bs}`,f};}
+function titleFor(po){const t=titleParts(po);return t.main+(t.f.length?" - "+t.f.join(" - "):"");}
+
 function setMsg(t,err){const m=$("msg");m.hidden=!t;m.textContent=t||"";m.className="msg"+(err?" err":"");}
 $("up").addEventListener("change",async e=>{
   const f=e.target.files[0]; if(!f)return; setMsg("Lendo "+f.name+"…");
@@ -361,7 +388,7 @@ function lab(l){ if(l.lvl===2)return lf(esc(l.label),52);
   if(l.lvl)return lf(esc(l.label),26);
   if(l.id!==undefined)return `<button class="tg" data-p="${esc(l.id)}" aria-expanded="${OPEN.has(l.id)}"><i>${OPEN.has(l.id)?"▾":"▸"}</i>${esc(l.label)} <small>${l.kids}</small></button>`;
   return esc(l.label);}
-const rc=l=>"r"+(l.lvl?" kid":l.id!==undefined?" par":"");
+const rc=l=>"r"+(l.lvl===2?" kid k2":l.lvl?" kid":l.id!==undefined?" par":"");
 function tableOwner(){
   let h="<table><thead><tr><th>"+DL()+"</th><th>INS</th><th>APR</th><th>APR/INS</th><th>MAT</th><th>MAT/APR</th><th>MAT/INS</th><th>S/ ACEITE</th></tr></thead><tbody>";
   for(const l of lines(V)){const [i,a,m,sc]=sum(l.rs);h+=`<tr class="${rc(l)}"><td>${lab(l)}</td>${ZC(i,0)}${ZC(a,1)}${Z(a,pct(a,i))}${ZM(m)}${Z(m,pct(m,a))}${Z(m,pct(m,i))}${ZC(sc,3)}</tr>`;}
@@ -374,6 +401,13 @@ function tableMes(){
 }
 const MI={ins:3,apr:4,mat:5,sac:7},MIDX={ins:0,apr:1,mat:2,sac:3},RI=[3,4,5,7],MLAB={ins:"INS",apr:"APR",mat:"MAT",sac:"S/ ACEITE"};
 const WD=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
+let VIS="soft";try{const v=localStorage.getItem("cap-vis");if(v==="soft"||v==="full")VIS=v;}catch(e){}
+function decorate(t){ /* modo visual suave: classes para cabeçalhos de métrica e colunas de percentual */
+  if(!t)return;t.classList.toggle("soft",VIS==="soft");
+  [...t.querySelectorAll("thead th")].forEach(x=>{const s=x.textContent.trim();if(s==="INS")x.classList.add("hi");else if(s==="APR")x.classList.add("ha");else if(s==="MAT")x.classList.add("hm");else if(s==="S/ ACEITE")x.classList.add("hs");});
+  if(t.tHead&&t.tHead.rows.length===1&&t.tBodies[0]){const idx=[];[...t.tHead.rows[0].cells].forEach((c,i)=>{if(/^[A-Z]{3}\/[A-Z]{3}$/.test(c.textContent.trim()))idx.push(i);});
+    if(idx.length)for(const tr of t.tBodies[0].rows)idx.forEach(i=>tr.cells[i]&&tr.cells[i].classList.add("pcol"));}
+}
 const modOf=s=>{const m=String(s).match(/·\s*(EAD|PRESENCIAL)\b/);return m?m[1]:"";};
 const modFor=s=>modOf(s)||modSel;
 const MODON=()=>splitMod||!!modSel;
@@ -384,7 +418,7 @@ function addModCol(t,konst){ /* coluna MODALIDADE (EAD / PRES) logo após a colu
   const th=document.createElement("th");th.className="mc";th.textContent="MODALIDADE";th.rowSpan=hr.length;hr[0].insertBefore(th,hr[0].cells[1]||null);
   let cur="";
   for(const tr of t.tBodies[0].rows){const lab=tr.cells[0].textContent;let m=konst||modOf(lab);if(m)cur=m;else m=cur;if(/\btot\b/.test(tr.className))m="";
-    const td=document.createElement("td");td.className="mc"+(m==="EAD"?" mod-e":m==="PRESENCIAL"?" mod-p":"");td.textContent=m?mshort(m):"";tr.insertBefore(td,tr.cells[1]||null);}
+    const td=document.createElement("td");td.className="mc"+(m==="EAD"?" mod-e":m==="PRESENCIAL"?" mod-p":"");if(m){const sp=document.createElement("span");sp.className="pill";sp.textContent=mshort(m);td.appendChild(sp);}tr.insertBefore(td,tr.cells[1]||null);}
 }
 const wkd=d=>new Date(d+"T00:00:00Z").getUTCDay();
 const isWk=d=>{const w=wkd(d);return w===0||w===6;};
@@ -677,11 +711,12 @@ function render(){
       $("sm").onchange=e=>{month=e.target.value;render();};if($("sx"))$("sx").onchange=e=>{metric=e.target.value;render();};}
     $("sm").value=month;if($("sx"))$("sx").value=metric;}
   else setHTML(ctl,"");
-  $("tt").textContent=titleFor();
+  {const tp=titleParts();$("tt").innerHTML="<b>"+esc(tp.main)+"</b>"+(tp.f.length?'<span class="tf">'+tp.f.map(x=>'<span class="fc">'+esc(x)+"</span>").join("")+"</span>":"");}
   $("tbl").innerHTML=tab==="res"?"":isList()?tableList():isProd()?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   if(!isProd()&&!isList()&&!NOMOD.has(dim)&&MODON()){const t=$("tbl").querySelector("table");if(t)addModCol(t,splitMod?null:modSel);}
+  if(!isProd()&&!isList()&&tab!=="res")decorate($("tbl").querySelector("table"));
   $("ex").hidden=!isHier(dim);$("xi").textContent=isPoloHier(dim)?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
-  {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("xc").hidden=!P;if(P||isList())$("ex").hidden=true;if(isList())$("sd").hidden=true;$("tbl").hidden=P||tab==="res";$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();
+  {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("vis").hidden=P||isList()||tab==="res";$("xc").hidden=!P;if(P||isList())$("ex").hidden=true;if(isList())$("sd").hidden=true;$("tbl").hidden=P||tab==="res";$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();
     const R=tab==="res";$("res").hidden=!R;if(R){["sd","xp","xi","xc","ex"].forEach(i=>$(i).hidden=true);$("res").innerHTML=resumoHtml();bindResumo();}}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
   if(tab==="res"){$("note").innerHTML="<b>Resumo do gestor:</b> um bloco por polo com a planilha (proprietários, INS, APR, MAT, S/ ACEITE, últimos 7 dias e dias sem inscrição e sem matrícula) e o texto de oportunidades pronto para copiar. Referência dos dias: <b>"+dfull(maxD())+"</b> (último dia da base). Cores: inscrição verde até 1 dia, amarelo 2 a 6, vermelho 7 ou mais; matrícula verde até 6 dias, amarelo 7 a 13, vermelho 14 ou mais. A planilha do polo traz também as abas S/ ACEITE (com CPF) e Matrículas a analisar. Respeita os filtros de polo, modalidade, proprietários e EX-ENEM.";return;}
@@ -735,9 +770,9 @@ function aoa(recs,ls,name,ms,ds,title,mo){
 }
 const sname=(p,used)=>{const pr=p.split(" · "),suf=pr[1]?(pr[1]==="PRESENCIAL"?"PRES":pr[1]):"";let base=pr[0].replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ");base=base.slice(0,suf?31-suf.length-1:31);let s=suf?base+" "+suf:base,n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
 const fbase=()=>isList()?(tab==="ana"?"MATRICULAS_A_ANALISAR":"S_ACEITE")+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(ownSel.size?"_PROPRIETARIOS":""):"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+({sac:"SAC"}[metric]||metric.toUpperCase()))+(month?"_"+month:"")}[tab])+"_"+({0:"PROPRIETARIO",1:"POLO",2:"POLO_PROPRIETARIO",3:"POLO_PROPRIETARIO_ETAPAS",4:"CURSO",5:"TURNO",6:"POLO_CURSO",7:"POLO_TURNO",8:"CURSO_TURNO",9:"CANAL",10:"CLASSIFICACAO",11:"CLASSIFICACAO_CANAL",12:"POLO_CLASSIFICACAO",13:"POLO_CANAL",14:"POLO_CURSO_CANAL",15:"CURSO_CANAL",16:"POLO_CURSO_CLASSIFICACAO",17:"CURSO_CLASSIFICACAO"})[dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
-function tableImage(t,title){
+function tableImage(t,title,sub){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
-  const S=t.rows.length>120?1.5:2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"; /* tabelas muito longas: resolução menor para o arquivo não ficar enorme */
+  const SOFT=t.classList.contains("soft"),S=t.rows.length>120?1.5:2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"; /* tabelas muito longas: resolução menor para o arquivo não ficar enorme */
   const m=document.createElement("canvas").getContext("2d");
   const cells=[],occ={};let nc=0;
   [...t.rows].forEach((tr,ri)=>{let ci=0;const cls=tr.className;
@@ -745,30 +780,40 @@ function tableImage(t,title){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),tl:td.classList.contains("t"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),mc:td.classList.contains("mc"),sc:td.classList.contains("cs"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p")});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),tl:td.classList.contains("t"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),mc:td.classList.contains("mc"),hi:td.classList.contains("hi"),ha:td.classList.contains("ha"),hm:td.classList.contains("hm"),hs:td.classList.contains("hs"),pcol:td.classList.contains("pcol"),k2:/\bk2\b|\bleaf\b/.test(cls),leaf:/\bleaf\b/.test(cls),sc:td.classList.contains("cs"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p")});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
   const fnt=c=>`${c.th||c.tot||c.par||c.ok||c.me||c.mp?"700":"400"} ${c.th?12:14}px ${FONT}`;
   cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+c.ind;const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
-  const RH=30,PAD=20,TH=64,tw=W.reduce((a,b)=>a+b,0);
-  m.font=`700 16px ${FONT}`;const titleW=m.measureText(title).width;
+  const RH=30,PAD=20,TH=sub?88:64,tw=W.reduce((a,b)=>a+b,0);
+  m.font=`700 16px ${FONT}`;let titleW=m.measureText(title).width;if(sub){m.font=`13px ${FONT}`;titleW=Math.max(titleW,m.measureText(sub).width);}
   const width=Math.max(tw,titleW)+PAD*2,height=TH+nr*RH+PAD+16;
   const cv=document.createElement("canvas");cv.width=width*S;cv.height=height*S;const x=cv.getContext("2d");x.scale(S,S);
   x.fillStyle=C("--bg");x.fillRect(0,0,width,height);
   x.fillStyle=C("--fg");x.font=`700 16px ${FONT}`;x.textBaseline="middle";x.textAlign="left";x.fillText(title,PAD,PAD+8);
-  x.fillStyle=C("--mut");x.font=`12px ${FONT}`;x.fillText("Fonte: "+SRC,PAD,PAD+30);
+  x.fillStyle=C("--mut");if(sub){x.font=`600 13px ${FONT}`;x.fillText(sub,PAD,PAD+30);}x.font=`12px ${FONT}`;x.fillText("Fonte: "+SRC,PAD,PAD+(sub?54:30));
   const X=[PAD];W.forEach((w,i)=>X.push(X[i]+w));const Y0=TH;
   const H3=t.classList.contains("h3");
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
-    x.fillStyle=c.z?C("--zero"):c.me?C("--meb"):c.mp?C("--mpb"):c.sc?C("--sacbg"):c.ok?C("--ok"):c.ci?C("--insbg"):c.ca?C("--aprbg"):c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");x.fillRect(x0,y0,w,h2);
+    const tint=c.sc?C("--sacbg"):c.ok?C("--ok"):c.ci?C("--insbg"):c.ca?C("--aprbg"):null,base=c.th||c.tot?C("--hd"):c.par?C("--hd2"):C("--card");
+    if(SOFT){x.fillStyle=(c.z||c.me||c.mp)?base:tint?((c.par||c.tot)?tint:C("--card")):c.wk?C("--wk"):base;}
+    else x.fillStyle=c.z?C("--zero"):c.me?C("--meb"):c.mp?C("--mpb"):tint?tint:c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");
+    x.fillRect(x0,y0,w,h2);
+    if(SOFT){if(c.hi||c.ha||c.hm||c.hs){x.fillStyle=C(c.hi?"--ai":c.ha?"--aa":c.hm?"--am":"--as");x.fillRect(x0,y0+h2-3,w,3);}
+      if(c.first&&(c.kid||c.leaf)){x.fillStyle=C("--tree");x.fillRect(x0+18,y0,2,h2);if(c.k2)x.fillRect(x0+44,y0,2,h2);}}
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
     if(tab==="mes"){if(c.g||c.l){x.fillStyle=C("--mut");x.fillRect(x0,y0,3,h2);}}
     else if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
-    x.fillStyle=c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.sc?C("--sacfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
+    x.fillStyle=SOFT&&c.z?C("--mut"):SOFT&&c.pcol?C("--mut"):c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.sc?C("--sacfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
     const ty=y0+h2/2+1;
+    if(SOFT&&(c.me||c.mp)&&!c.tot&&c.txt){m.font=`700 12px ${FONT}`;const pw=m.measureText(c.txt).width+22,px=x0+w/2-pw/2,py=y0+h2/2-10;
+      x.fillStyle=C(c.me?"--meb":"--mpb");x.beginPath();if(x.roundRect)x.roundRect(px,py,pw,20,10);else x.rect(px,py,pw,20);x.fill();
+      x.fillStyle=C(c.me?"--mef":"--mpf");x.font=`700 12px ${FONT}`;x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);return;}
+    if(SOFT&&c.z)x.globalAlpha=.55;
     if(c.first||c.tl){x.textAlign="left";x.fillText(c.txt,x0+12+c.ind,ty);}
     else if((c.th&&c.cs>1)||c.mc){x.textAlign="center";x.fillText(c.txt,x0+w/2,ty);}
-    else{x.textAlign="right";x.fillText(c.txt,x0+w-12,ty);}});
+    else{x.textAlign="right";x.fillText(c.txt,x0+w-12,ty);}
+    x.globalAlpha=1;});
   if(H3){cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH;
     if(c.par){x.fillStyle=C("--fg");x.fillRect(x0,y0,w,3);}else if(c.kid){x.fillStyle=C("--mut");x.fillRect(x0,y0,w,2);}
     if(c.we){x.fillStyle=C("--mut");x.fillRect(x0+w-3,y0,3,c.rs*RH);}});}
@@ -777,7 +822,7 @@ function tableImage(t,title){
 }
 const nap=()=>new Promise(r=>setTimeout(r,20));
 function busy(on,tt,s,p){$("busy").hidden=!on;["xi","xp","xc"].forEach(i=>$(i).disabled=on);if(tt)$("bt").textContent=tt;$("bs").textContent=s||"";$("pbi").style.width=(p||0)+"%";}
-const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();const t=d.querySelector("table");if((!NOMOD.has(dim)||SPOLO!==null)&&MODON())addModCol(t,splitMod?(SPOLO!==null?modOf(SPOLO):null):modSel);return t;};
+const curTable=()=>{const d=document.createElement("div");d.innerHTML=dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();const t=d.querySelector("table");if((!NOMOD.has(dim)||SPOLO!==null)&&MODON())addModCol(t,splitMod?(SPOLO!==null?modOf(SPOLO):null):modSel);decorate(t);return t;};
 const safe=s=>s.replace(/\/PA - /," ").replace(/[^A-Za-z0-9()_-]+/g,"_").replace(/^_+|_+$/g,"");
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 const crc=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
@@ -798,12 +843,12 @@ async function exportZip(){
   try{
     SCOPE=all;
     busy(true,"Gerando imagens…","Resumo dos polos (1 de "+total+")",0);await nap();
-    dim=1;files.push({name:"00_RESUMO_POLOS.png",data:await toU8(await tableImage(curTable(),titleFor()))});
+    dim=1;files.push({name:"00_RESUMO_POLOS.png",data:await toU8(await tableImage(curTable(),titleParts().main,titleParts().f.join("  ·  ")))});
     dim=sv.dim;
     for(let i=0;i<ps.length;i++){
       const p=ps[i];busy(true,"Gerando imagens…",p.label+" ("+(i+2)+" de "+total+")",(i+1)/total*100);await nap();
-      const title=titleFor(p.label);V=p.rs;dim={2:0,3:3,6:4,7:5,12:10,13:9,14:15,16:17}[sv.dim];FORCE=sv.dim===3||sv.dim===14||sv.dim===16; /* abre todos os níveis nas imagens */SPOLO=p.label;
-      files.push({name:String(i+1).padStart(2,"0")+"_"+safe(p.label)+".png",data:await toU8(await tableImage(curTable(),title))});
+      const tpP=titleParts(p.label);V=p.rs;dim={2:0,3:3,6:4,7:5,12:10,13:9,14:15,16:17}[sv.dim];FORCE=sv.dim===3||sv.dim===14||sv.dim===16; /* abre todos os níveis nas imagens */SPOLO=p.label;
+      files.push({name:String(i+1).padStart(2,"0")+"_"+safe(p.label)+".png",data:await toU8(await tableImage(curTable(),tpP.main,tpP.f.join("  ·  ")))});
       V=all;dim=sv.dim;FORCE=false;SPOLO=null;
     }
     busy(true,"Compactando o ZIP…","",100);await nap();
@@ -819,7 +864,7 @@ $("xi").onclick=async()=>{
   if(isPoloHier(dim)&&!isList())return exportZip();
   try{const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
     busy(true,"Gerando imagem…","",50);await nap();
-    const blob=await tableImage($("tbl").querySelector("table"),titleFor());busy(false);await dl.save({filename:fbase()+".png",data:blob});
+    const blob=await tableImage($("tbl").querySelector("table"),titleParts().main,titleParts().f.join("  ·  "));busy(false);await dl.save({filename:fbase()+".png",data:blob});
   }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar imagem: "+(x&&x.message||x),true);}
 };
 $("xp").onclick=async()=>{
@@ -841,6 +886,8 @@ $("xp").onclick=async()=>{
         await dl.save({filename:fbase()+".xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar: "+(x&&x.message||x),true);}
 };
+function visLabel(){$("vis").textContent="Cores: "+(VIS==="soft"?"suaves":"completas");}
+$("vis").onclick=()=>{VIS=VIS==="soft"?"full":"soft";try{localStorage.setItem("cap-vis",VIS);}catch(e){}visLabel();render();};
 $("sd").onchange=e=>{dim=+e.target.value;render();};
 const GRP_OF={own:"rel",mes:"rel",dia:"rel",prod:"prod",sem:"prod",sac:"lst",ana:"lst",res:"ges"},LAST={rel:"own",prod:"prod",lst:"sac",ges:"res"};
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;LAST[GRP_OF[tab]]=tab;render();});
@@ -852,6 +899,7 @@ try{const s=localStorage.getItem("cap-th");if(TH.includes(s))th=s;}catch(e){}
 function applyTh(){document.documentElement.setAttribute("data-theme",th);$("th").textContent="Tema: "+TL[th];}
 $("th").onclick=()=>{th=th==="light"?"dark":"light";try{localStorage.setItem("cap-th",th);}catch(e){}applyTh();};
 applyTh();
+visLabel();
 rebuildREC();
 buildOwners();
 render();
