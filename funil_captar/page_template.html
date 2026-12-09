@@ -189,7 +189,8 @@ tr.kid td{font-size:13.5px}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .pc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;align-content:start}
 .pc.big{grid-column:1/-1;border-color:var(--mut)}
-.pct{font-size:12px;font-weight:700;letter-spacing:.07em;color:var(--acc)}
+.pct{font-size:12px;font-weight:700;letter-spacing:.07em;color:var(--acc);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+.pcw{background:var(--zero);color:var(--zfg);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;letter-spacing:.05em}
 .pc h3{margin:0;font-size:14px;letter-spacing:.02em;overflow-wrap:anywhere}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .tile{border-radius:8px;padding:8px 10px;display:grid;gap:2px;min-width:0;background:var(--hd);color:var(--fg)}
@@ -533,13 +534,13 @@ function prodCards(){
       const mcol=MODON(),mcell=lb=>{if(!mcol)return "";const m=modFor(lb);return `<td class="mc${m==="EAD"?" mod-e":m==="PRESENCIAL"?" mod-p":""}">${m?mshort(m):""}</td>`;};
       const tot=it.rows?`<tr class="tot"><td>TOTAL</td>${mcol?'<td class="mc"></td>':""}${cell(0,it.t[0])}${cell(1,it.t[1])}${cell(2,it.t[2])}${cell(3,it.t[3])}</tr>`:"";
       tb=`<table class="pt"><thead><tr><th>${it.rows?"POLO":"PROPRIETÁRIO"}</th>${mcol?'<th class="mc">MODALIDADE</th>':""}<th>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th></tr></thead><tbody>`+list.map(o=>`<tr><td>${esc(mcol?nameSplit(o.n)[0]:o.n)}</td>${mcell(it.rows?o.n:it.name)}${cell(0,o.t[0])}${cell(1,o.t[1])}${cell(2,o.t[2])}${cell(3,o.t[3])}</tr>`).join("")+tot+`</tbody></table>`;}
-    return `<article class="pc${it.big?" big":""}"><div class="pct">PRODUTIVIDADE ${m.week?"DA":"DO"} ${m.kind} ${m.label} · ATUALIZADO EM ${STAMP}</div><h3>${esc(nameSplit(it.name)[0])}${nameSplit(it.name)[1]?`<span class="mb ${nameSplit(it.name)[1]==="EAD"?"e":"p"}">${mshort(nameSplit(it.name)[1])}</span>`:""}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}${tile(it,3)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
+    return `<article class="pc${it.big?" big":""}"><div class="pct"><span>PRODUTIVIDADE ${m.week?"DA":"DO"} ${m.kind} ${m.label} · ATUALIZADO EM ${STAMP}</span>${exGest?`<span class="pcw">SÓ HUNTER CAPTAR</span>`:""}</div><h3>${esc(nameSplit(it.name)[0])}${nameSplit(it.name)[1]?`<span class="mb ${nameSplit(it.name)[1]==="EAD"?"e":"p"}">${mshort(nameSplit(it.name)[1])}</span>`:""}</h3><div class="tiles">${tile(it,0)}${tile(it,1)}${tile(it,2)}${tile(it,3)}</div><div class="pcv">${it.conv}</div>${tb}</article>`;}).join("");
 }
 const FONT2="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 function cardPNG(it,m){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim(),S=2,PAD=20,GAP=10;
   const title=titleFor().replace(" - "+titleBase(),""),cardT="PRODUTIVIDADE "+(m.week?"DA":"DO")+" "+m.kind+" "+m.label+" · ATUALIZADO EM "+STAMP,mm=document.createElement("canvas").getContext("2d");mm.font=`700 13px ${FONT2}`;
-  const tw0=mm.measureText(title).width;mm.font=`13px ${FONT2}`;const cvw=mm.measureText(it.conv).width;mm.font=`700 15px ${FONT2}`;const W=Math.max(MODON()?760:680,tw0+PAD*2,cvw+PAD*2,mm.measureText(cardT).width+PAD*2),RH=28,TH=100;
+  const tw0=mm.measureText(title).width;mm.font=`13px ${FONT2}`;const cvw=mm.measureText(it.conv).width;mm.font=`700 15px ${FONT2}`;const cw0=mm.measureText(cardT).width,WARN="SÓ HUNTER CAPTAR";mm.font=`800 13px ${FONT2}`;const ww0=exGest?mm.measureText(WARN).width+28:0;const W=Math.max(MODON()?760:680,tw0+PAD*2,cvw+PAD*2,cw0+PAD*2+(exGest?ww0+16:0)),RH=28,TH=100;
   const list=it.owners||it.rows,nrows=list?list.length+1+(it.rows?1:0):0;
   const H=PAD+94+TH+34+(list?nrows*RH+14:0)+30;
   const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const x=cv.getContext("2d");x.scale(S,S);x.textBaseline="middle";
@@ -547,6 +548,7 @@ function cardPNG(it,m){
   x.fillStyle=C("--bg");x.fillRect(0,0,W,H);
   x.textAlign="left";x.fillStyle=C("--mut");x.font=`700 13px ${FONT2}`;x.fillText(title,PAD,PAD+6);
   x.fillStyle=C("--acc");x.font=`700 15px ${FONT2}`;x.fillText(cardT,PAD,PAD+34);
+  if(exGest){x.font=`800 13px ${FONT2}`;const pw=x.measureText(WARN).width+28,px=W-PAD-pw;x.fillStyle=C("--zero");x.beginPath();x.roundRect?x.roundRect(px,PAD+22,pw,24,12):x.rect(px,PAD+22,pw,24);x.fill();x.fillStyle=C("--zfg");x.textAlign="center";x.fillText(WARN,px+pw/2,PAD+35);x.textAlign="left";}
   {const [nm,mo]=nameSplit(it.name);x.fillStyle=C("--fg");x.font=`700 22px ${FONT2}`;const nmf=fit(nm,W-PAD*2-(mo?80:0));x.fillText(nmf,PAD,PAD+62);
     if(mo){const nw=x.measureText(nmf).width,t=mshort(mo);x.font=`700 13px ${FONT2}`;const cw2=x.measureText(t).width+22,cx=PAD+nw+12;
       x.fillStyle=C(mo==="EAD"?"--meb":"--mpb");x.beginPath();x.roundRect?x.roundRect(cx,PAD+50,cw2,24,12):x.rect(cx,PAD+50,cw2,24);x.fill();
