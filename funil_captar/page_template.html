@@ -695,17 +695,23 @@ function ownerRowCells(o){
   const c=(v,i)=>`<td class="${v>0?NZ[i]:"z0"}">${fmt(v)}</td>`;
   return c(o.t[0],0)+c(o.t[1],1)+c(o.t[2],2)+c(o.t[3],3)+c(o.i7,0)+c(o.m7,2)+`<td>${o.li?dfull(o.li):"—"}</td><td class="${dcls(o.di,TH_INS)}">${dtxt(o.di)}</td><td>${o.lm?dfull(o.lm):"—"}</td><td class="${dcls(o.dm,TH_MAT)}">${dtxt(o.dm)}</td>`;
 }
+function resTableHtml(first,rows,tot){ /* tabela da planilha do gestor (tela e imagem) */
+  let h=`<table class="rt"><thead><tr><th>${first}</th><th>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th><th>INS 7D</th><th>MAT 7D</th><th>ÚLT. INSCRIÇÃO</th><th>DIAS S/ INSCRIÇÃO</th><th>ÚLT. MATRÍCULA</th><th>DIAS S/ MATRÍCULA</th></tr></thead><tbody>`;
+  for(const o of rows)h+=`<tr><td>${esc(o.n)}</td>${ownerRowCells(o)}</tr>`;
+  if(tot)h+=`<tr class="tot"><td>${esc(tot[0])}</td>${ownerRowCells(tot[1])}</tr>`;
+  return h+"</tbody></table>";
+}
+function resImgInfo(po,m){const tp=titleParts(po?po.label:undefined);return {title:"VISÃO CAPTAR "+STAMP+" - RESUMO DO GESTOR"+(po?" - "+po.label:" - TODOS OS POLOS"),sub:[...tp.f,"DIAS CONTADOS ATÉ "+dfull(m.ref)].concat(exGest?["SÓ HUNTER CAPTAR"]:[]).join("  ·  ")};}
+async function resImg(po,m){const d=document.createElement("div");d.innerHTML=po?resTableHtml("PROPRIETÁRIO",po.owners,["TOTAL DO POLO",po.tot]):resTableHtml("POLO",m.polos.map(p=>({...p.tot,n:p.label})));const i=resImgInfo(po,m);return tableImage(d.querySelector("table"),i.title,i.sub);}
 function resumoHtml(){
   RESM=resumoModel();const m=RESM;
   const tile=(n,v,i)=>`<div class="tile ${v>0?NZ[i]:"z0"}"><span>${n}</span><b>${fmt(v)}</b></div>`;
-  let h=`<div class="rbar"><button type="button" data-act="zip">Baixar planilhas de todos os polos (ZIP)</button><button type="button" data-act="copyall">Copiar oportunidades de todos os polos</button><span class="note">${m.polos.length} polo(s) · referência ${dfull(m.ref)}</span></div>`;
+  let h=`<div class="rbar"><button type="button" data-act="zip">Baixar planilhas de todos os polos (ZIP)</button><button type="button" data-act="zipimg">Baixar imagens de todos os polos (ZIP)</button><button type="button" data-act="copyall">Copiar oportunidades de todos os polos</button><span class="note">${m.polos.length} polo(s) · referência ${dfull(m.ref)}</span></div>`;
   for(const po of m.polos){
     const t=po.tot.t,[nm,mo]=nameSplit(po.label);
-    h+=`<section class="rs"><header><h3>${esc(nm)}${mo?`<span class="mb ${mo==="EAD"?"e":"p"}">${mshort(mo)}</span>`:""}</h3><div class="rb"><button type="button" data-act="copy" data-p="${esc(po.label)}">Copiar oportunidades</button><button type="button" data-act="xls" data-p="${esc(po.label)}">Baixar planilha do polo</button></div></header>`;
+    h+=`<section class="rs"><header><h3>${esc(nm)}${mo?`<span class="mb ${mo==="EAD"?"e":"p"}">${mshort(mo)}</span>`:""}</h3><div class="rb"><button type="button" data-act="copy" data-p="${esc(po.label)}">Copiar oportunidades</button><button type="button" data-act="xls" data-p="${esc(po.label)}">Baixar planilha do polo</button><button type="button" data-act="img" data-p="${esc(po.label)}">Baixar imagem do polo</button></div></header>`;
     h+=`<div class="tiles">${tile("INS",t[0],0)}${tile("APR",t[1],1)}${tile("MAT",t[2],2)}${tile("S/ ACEITE",t[3],3)}</div>`;
-    h+=`<div class="rsub">PLANILHA</div><div class="rtw"><table class="rt"><thead><tr><th>PROPRIETÁRIO</th><th>INS</th><th>APR</th><th>MAT</th><th>S/ ACEITE</th><th>INS 7D</th><th>MAT 7D</th><th>ÚLT. INSCRIÇÃO</th><th>DIAS S/ INSCRIÇÃO</th><th>ÚLT. MATRÍCULA</th><th>DIAS S/ MATRÍCULA</th></tr></thead><tbody>`;
-    for(const o of po.owners)h+=`<tr><td>${esc(o.n)}</td>${ownerRowCells(o)}</tr>`;
-    h+=`<tr class="tot"><td>TOTAL DO POLO</td>${ownerRowCells(po.tot)}</tr></tbody></table></div>`;
+    h+=`<div class="rsub">PLANILHA</div><div class="rtw">${resTableHtml("PROPRIETÁRIO",po.owners,["TOTAL DO POLO",po.tot])}</div>`;
     h+=`<div class="rsub">OPORTUNIDADES (TEXTO PARA ENVIAR)</div><pre class="op" data-p="${esc(po.label)}">${esc(oppLines(po,m).join("\n"))}</pre></section>`;
   }
   return h;
@@ -741,6 +747,14 @@ function bindResumo(){
       const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
       if(act==="xls"){const buf=XLSX.write(polBook(po,m),{type:"array",bookType:"xlsx"});
         await dl.save({filename:"RESUMO_GESTOR_"+safe(po.label)+".xlsx",data:new Blob([buf])});return;}
+      if(act==="img"){busy(true,"Gerando imagem…",po.label,50);await nap();const bl=await resImg(po,m);busy(false);await dl.save({filename:"RESUMO_GESTOR_"+safe(po.label)+".png",data:bl});return;}
+      if(act==="zipimg"){const files=[],tot=m.polos.length+1;
+        busy(true,"Gerando imagens…","Resumo de todos os polos (1 de "+tot+")",0);await nap();
+        files.push({name:"00_RESUMO_TODOS_OS_POLOS.png",data:new Uint8Array(await (await resImg(null,m)).arrayBuffer())});
+        for(let i=0;i<m.polos.length;i++){const p=m.polos[i];busy(true,"Gerando imagens…",p.label+" ("+(i+2)+" de "+tot+")",(i+1)/tot*100);await nap();
+          files.push({name:String(i+1).padStart(2,"0")+"_RESUMO_GESTOR_"+safe(p.label)+".png",data:new Uint8Array(await (await resImg(p,m)).arrayBuffer())});}
+        busy(true,"Compactando o ZIP…","",100);await nap();const zip=zipStore(files);busy(false);
+        await dl.save({filename:"RESUMOS_GESTORES_POLOS_IMAGENS_"+m.ref+(exGest?"_SEM_3_PROPRIETARIOS":"")+".zip",data:zip});setMsg(files.length+" imagens geradas.");return;}
       if(act==="zip"){const files=[];
         for(let i=0;i<m.polos.length;i++){const p=m.polos[i];busy(true,"Gerando planilhas…",p.label+" ("+(i+1)+" de "+m.polos.length+")",i/m.polos.length*100);await nap();
           files.push({name:String(i+1).padStart(2,"0")+"_RESUMO_GESTOR_"+safe(p.label)+".xlsx",data:new Uint8Array(XLSX.write(polBook(p,m),{type:"array",bookType:"xlsx"}))});}
@@ -851,10 +865,10 @@ function tableImage(t,title,sub){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),tl:td.classList.contains("t"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),mc:td.classList.contains("mc"),hi:td.classList.contains("hi"),ha:td.classList.contains("ha"),hm:td.classList.contains("hm"),hs:td.classList.contains("hs"),pcol:td.classList.contains("pcol"),k2:/\bk2\b|\bleaf\b/.test(cls),zb:/\bzb\b/.test(cls),leaf:/\bleaf\b/.test(cls),sc:td.classList.contains("cs"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p"),mz:td.classList.contains("mz"),cl:["cl-o","cl-p","cl-c"].find(k=>td.classList.contains(k))||""});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),tl:td.classList.contains("t"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),dg:["dgo","dgw","dgr"].find(k=>td.classList.contains(k))||"",mc:td.classList.contains("mc"),hi:td.classList.contains("hi"),ha:td.classList.contains("ha"),hm:td.classList.contains("hm"),hs:td.classList.contains("hs"),pcol:td.classList.contains("pcol"),k2:/\bk2\b|\bleaf\b/.test(cls),zb:/\bzb\b/.test(cls),leaf:/\bleaf\b/.test(cls),sc:td.classList.contains("cs"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p"),mz:td.classList.contains("mz"),cl:["cl-o","cl-p","cl-c"].find(k=>td.classList.contains(k))||""});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
-  const fnt=c=>`${c.th||c.tot||c.par||c.ok||c.me||c.mp||c.mz?"700":"400"} ${c.th?12:14}px ${FONT}`;
+  const fnt=c=>`${c.th||c.tot||c.par||c.ok||c.me||c.mp||c.mz||c.dg?"700":"400"} ${c.th?12:14}px ${FONT}`;
   cells.forEach(c=>{m.font=fnt(c);const need=m.measureText(c.txt).width+24+c.ind+(c.cl?18:0);const per=need/c.cs;for(let k=0;k<c.cs;k++)W[c.c+k]=Math.max(W[c.c+k],per);});
   const RH=30,PAD=20,TH=sub?88:64,tw=W.reduce((a,b)=>a+b,0);
   m.font=`700 16px ${FONT}`;let titleW=m.measureText(title).width;if(sub){m.font=`13px ${FONT}`;titleW=Math.max(titleW,m.measureText(sub).width);}
@@ -868,14 +882,14 @@ function tableImage(t,title,sub){
   cells.forEach(c=>{const x0=X[c.c],w=X[c.c+c.cs]-x0,y0=Y0+c.r*RH,h2=c.rs*RH;
     const tint=c.sc?C("--sacbg"):c.ok?C("--ok"):c.ci?C("--insbg"):c.ca?C("--aprbg"):null,base=c.th||c.tot?C("--hd"):c.par?C("--hd2"):c.zb?C("--zebra"):C("--card");
     if(SOFT){x.fillStyle=(c.z||c.me||c.mp||tint)?base:c.wk?C("--wk"):base;}
-    else x.fillStyle=c.z?C("--zero"):c.me?C("--meb"):c.mp?C("--mpb"):tint?tint:c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");
+    else x.fillStyle=c.dg?C({dgo:"--ok",dgw:"--wk",dgr:"--zero"}[c.dg]):c.z?C("--zero"):c.me?C("--meb"):c.mp?C("--mpb"):tint?tint:c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");
     x.fillRect(x0,y0,w,h2);
     if(SOFT){if(c.hi||c.ha||c.hm||c.hs){x.fillStyle=C(c.hi?"--ai":c.ha?"--aa":c.hm?"--am":"--as");x.fillRect(x0,y0+h2-3,w,3);}
       if(c.first&&(c.kid||c.leaf)){x.fillStyle=C("--tree");x.fillRect(x0+18,y0,2,h2);if(c.k2)x.fillRect(x0+44,y0,2,h2);}}
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
     if(tab==="mes"){if(c.g||c.l){x.fillStyle=C("--mut");x.fillRect(x0,y0,3,h2);}}
     else if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
-    x.fillStyle=SOFT&&c.mz?C("--zfg"):SOFT&&c.z?C("--mut"):SOFT&&c.pcol?C("--mut"):c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.sc?C("--sacfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
+    x.fillStyle=c.dg?C({dgo:"--okfg",dgw:"--wkfg",dgr:"--zfg"}[c.dg]):SOFT&&c.mz?C("--zfg"):SOFT&&c.z?C("--mut"):SOFT&&c.pcol?C("--mut"):c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.sc?C("--sacfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
     const ty=y0+h2/2+1;
     if(SOFT&&(c.me||c.mp)&&!c.tot&&c.txt){m.font=`700 12px ${FONT}`;const pw=m.measureText(c.txt).width+22,px=x0+w/2-pw/2,py=y0+h2/2-10;
       x.fillStyle=C(c.me?"--meb":"--mpb");x.beginPath();if(x.roundRect)x.roundRect(px,py,pw,20,10);else x.rect(px,py,pw,20);x.fill();
