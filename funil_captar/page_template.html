@@ -161,6 +161,8 @@ td.ca{background:var(--aprbg);color:var(--aprfg)}
 tr.tot td.ci{background:var(--insbg)}
 tr.tot td.ca{background:var(--aprbg)}
 th.wk{background:var(--wk);color:var(--wkfg)}
+th.hj{background:var(--acc) !important;color:#fff !important}
+td.hj{box-shadow:inset 2px 0 0 var(--acc),inset -2px 0 0 var(--acc)}
 td.fut{color:var(--mut);opacity:.6}
 td.z0{background:var(--zero);color:var(--zfg)}
 tr.tot td.z0{background:var(--zero)}
@@ -457,6 +459,9 @@ const WD=["DOM","SEG","TER","QUA","QUI","SEX","SÁB"];
 let VIS="soft";try{const v=localStorage.getItem("cap-vis");if(v==="soft"||v==="full")VIS=v;}catch(e){}
 function decorate(t){ /* modo visual suave: classes para cabeçalhos de métrica e colunas de percentual */
   if(!t)return;t.classList.toggle("soft",VIS==="soft");
+  if(tab==="dia"&&t.tHead&&t.tHead.rows.length===1&&t.tBodies[0]){ /* marca a coluna do dia de hoje */
+    const nw=new Date(),tdy=String(nw.getDate()).padStart(2,"0")+"/"+String(nw.getMonth()+1).padStart(2,"0"),hc=[...t.tHead.rows[0].cells],hi=hc.findIndex(c=>c.textContent.trim()===tdy);
+    if(hi>=0){hc[hi].classList.add("hj");hc[hi].title="HOJE ("+tdy+")";for(const tr of t.tBodies[0].rows)if(tr.cells.length===hc.length)tr.cells[hi].classList.add("hj");}}
   [...t.querySelectorAll("thead th")].forEach(x=>{const s=x.textContent.trim();if(s==="INS")x.classList.add("hi");else if(s==="APR")x.classList.add("ha");else if(s==="MAT")x.classList.add("hm");else if(s==="S/ ACEITE")x.classList.add("hs");});
   if(t.tHead&&t.tHead.rows.length===1&&t.tBodies[0]){const mi=[...t.tHead.rows[0].cells].findIndex(c=>c.classList.contains("hm"));
     if(mi>=0)for(const tr of t.tBodies[0].rows){const c=tr.cells[mi];if(c&&c.classList.contains("z0"))c.classList.add("mz");}}
@@ -865,7 +870,7 @@ function tableImage(t,title,sub){
       const cspan=td.colSpan||1,rspan=td.rowSpan||1;
       for(let a=0;a<rspan;a++)for(let b=0;b<cspan;b++)occ[(ri+a)+","+(ci+b)]=1;
       let txt=td.textContent.replace(/^([▾▸])/,"$1 ").trim();
-      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),tl:td.classList.contains("t"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),dg:["dgo","dgw","dgr"].find(k=>td.classList.contains(k))||"",mc:td.classList.contains("mc"),hi:td.classList.contains("hi"),ha:td.classList.contains("ha"),hm:td.classList.contains("hm"),hs:td.classList.contains("hs"),pcol:td.classList.contains("pcol"),k2:/\bk2\b|\bleaf\b/.test(cls),zb:/\bzb\b/.test(cls),leaf:/\bleaf\b/.test(cls),sc:td.classList.contains("cs"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p"),mz:td.classList.contains("mz"),cl:["cl-o","cl-p","cl-c"].find(k=>td.classList.contains(k))||""});
+      cells.push({r:ri,c:ci,cs:cspan,rs:rspan,txt,th:td.tagName==="TH",z:td.classList.contains("z0"),tot:/\btot\b/.test(cls),par:/\bpar\b/.test(cls),kid:/\bkid\b/.test(cls),first:ci===0,g:td.classList.contains("g"),l:td.classList.contains("l"),wk:td.classList.contains("wk"),ci:td.classList.contains("ci"),ca:td.classList.contains("ca"),we:td.classList.contains("we"),ok:td.classList.contains("ok"),tl:td.classList.contains("t"),fut:td.classList.contains("fut"),ind:+(((td.querySelector("[data-ind]")||{}).dataset||{}).ind||0),hj:td.classList.contains("hj"),dg:["dgo","dgw","dgr"].find(k=>td.classList.contains(k))||"",mc:td.classList.contains("mc"),hi:td.classList.contains("hi"),ha:td.classList.contains("ha"),hm:td.classList.contains("hm"),hs:td.classList.contains("hs"),pcol:td.classList.contains("pcol"),k2:/\bk2\b|\bleaf\b/.test(cls),zb:/\bzb\b/.test(cls),leaf:/\bleaf\b/.test(cls),sc:td.classList.contains("cs"),me:td.classList.contains("mod-e"),mp:td.classList.contains("mod-p"),mz:td.classList.contains("mz"),cl:["cl-o","cl-p","cl-c"].find(k=>td.classList.contains(k))||""});
       ci+=cspan;nc=Math.max(nc,ci);});});
   const nr=t.rows.length,W=new Array(nc).fill(60);
   const fnt=c=>`${c.th||c.tot||c.par||c.ok||c.me||c.mp||c.mz||c.dg?"700":"400"} ${c.th?12:14}px ${FONT}`;
@@ -884,12 +889,14 @@ function tableImage(t,title,sub){
     if(SOFT){x.fillStyle=(c.z||c.me||c.mp||tint)?base:c.wk?C("--wk"):base;}
     else x.fillStyle=c.dg?C({dgo:"--ok",dgw:"--wk",dgr:"--zero"}[c.dg]):c.z?C("--zero"):c.me?C("--meb"):c.mp?C("--mpb"):tint?tint:c.wk?C("--wk"):(c.th||c.tot)?C("--hd"):C("--card");
     x.fillRect(x0,y0,w,h2);
+    if(c.hj&&c.th){x.fillStyle=C("--acc");x.fillRect(x0,y0,w,h2);}
+    if(c.hj&&!c.th){x.fillStyle=C("--acc");x.fillRect(x0,y0,2,h2);x.fillRect(x0+w-2,y0,2,h2);}
     if(SOFT){if(c.hi||c.ha||c.hm||c.hs){x.fillStyle=C(c.hi?"--ai":c.ha?"--aa":c.hm?"--am":"--as");x.fillRect(x0,y0+h2-3,w,3);}
       if(c.first&&(c.kid||c.leaf)){x.fillStyle=C("--tree");x.fillRect(x0+18,y0,2,h2);if(c.k2)x.fillRect(x0+44,y0,2,h2);}}
     x.strokeStyle=C("--line");x.lineWidth=1;x.beginPath();x.moveTo(x0,y0+h2-.5);x.lineTo(x0+w,y0+h2-.5);x.stroke();
     if(tab==="mes"){if(c.g||c.l){x.fillStyle=C("--mut");x.fillRect(x0,y0,3,h2);}}
     else if(c.g||(c.c>0&&c.th&&c.cs>1)){x.beginPath();x.moveTo(x0+.5,y0);x.lineTo(x0+.5,y0+h2);x.stroke();}
-    x.fillStyle=c.dg?C({dgo:"--okfg",dgw:"--wkfg",dgr:"--zfg"}[c.dg]):SOFT&&c.mz?C("--zfg"):SOFT&&c.z?C("--mut"):SOFT&&c.pcol?C("--mut"):c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.sc?C("--sacfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
+    x.fillStyle=c.hj&&c.th?"#fff":c.dg?C({dgo:"--okfg",dgw:"--wkfg",dgr:"--zfg"}[c.dg]):SOFT&&c.mz?C("--zfg"):SOFT&&c.z?C("--mut"):SOFT&&c.pcol?C("--mut"):c.z?C("--zfg"):c.me?C("--mef"):c.mp?C("--mpf"):c.sc?C("--sacfg"):c.ok?C("--okfg"):c.ci?C("--insfg"):c.ca?C("--aprfg"):c.wk?C("--wkfg"):c.fut?C("--mut"):c.ind&&c.first?C("--mut"):C("--fg");x.font=fnt(c);
     const ty=y0+h2/2+1;
     if(SOFT&&(c.me||c.mp)&&!c.tot&&c.txt){m.font=`700 12px ${FONT}`;const pw=m.measureText(c.txt).width+22,px=x0+w/2-pw/2,py=y0+h2/2-10;
       x.fillStyle=C(c.me?"--meb":"--mpb");x.beginPath();if(x.roundRect)x.roundRect(px,py,pw,20,10);else x.rect(px,py,pw,20);x.fill();
