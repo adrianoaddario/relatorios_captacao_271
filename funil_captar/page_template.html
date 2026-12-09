@@ -262,6 +262,7 @@ tr.leaf td{font-size:13.5px}
   <select id="sp" aria-label="Polo"></select>
   <details class="ms" id="mo"><summary id="mos">Proprietários: todos</summary><div class="mp"><input type="search" id="mq" placeholder="Buscar proprietário" aria-label="Buscar proprietário"><div class="mb2"><button id="mall" type="button">Limpar seleção</button></div><div class="ml" id="ml"></div></div></details>
   <label class="chk" for="xe"><input type="checkbox" id="xe" checked> EX-ENEM</label>
+  <label class="chk" for="xg" title="Exclui os proprietários ADRIANO AUGUSTO ADDARIO DOS SANTOS, JULIANE SKITTBERG e FELIPE ALVES MACHADO"><input type="checkbox" id="xg"> Excluir 3 proprietários</label>
   <button id="fclr" type="button" class="lnk" disabled>Limpar filtros</button>
  </section>
  <main class="main">
@@ -330,7 +331,7 @@ function stampOf(f){const m=f.name.match(/(\d{2})-(\d{2})-(\d{4})_(\d{2})-(\d{2}
 function titleParts(po){
   const view={0:"POR PROPRIETÁRIO",1:"POR POLO",2:"POLO › PROPRIETÁRIO",3:"POLO › PROPRIETÁRIO › INS/APR/MAT",4:"POR CURSO",5:"POR TURNO",6:"POLO › CURSO",7:"POLO › TURNO",8:"CURSO › TURNO",9:"POR CANAL",10:"POR CLASSIFICAÇÃO",11:"CLASSIFICAÇÃO › CANAL",12:"POLO › CLASSIFICAÇÃO",13:"POLO › CANAL",14:"POLO › CURSO › CANAL",15:"CURSO › CANAL",16:"POLO › CURSO › CLASSIFICAÇÃO",17:"CURSO › CLASSIFICAÇÃO"}[dim];
   const base=tab==="own"?"TOTAL":tab==="mes"?"POR MÊS":"POR DIA"+(dim===3?"":" - "+MLAB[metric])+(month?" - "+mlabel(month):"");
-  const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;const f=[];if(exenem)f.push("EX-ENEM");if(modSel)f.push(modSel);if(ownSel.size)f.push(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS");if(p)f.push(p);return {main:`VISÃO CAPTAR ${STAMP} - ${bs}`,f};}
+  const p=po||polo;const bs=tab==="res"?"RESUMO PARA O GESTOR DO POLO":isList()?(tab==="ana"?"MATRÍCULAS A ANALISAR (STATUS DIFERENTE DE MATRICULADO)":"INSCRIÇÕES S/ ACEITE"):isProd()?titleBase():view+" - "+base;const f=[];if(exenem)f.push("EX-ENEM");if(exGest)f.push("SEM 3 PROPRIETÁRIOS");if(modSel)f.push(modSel);if(ownSel.size)f.push(ownSel.size===1?[...ownSel][0]:ownSel.size+" PROPRIETÁRIOS");if(p)f.push(p);return {main:`VISÃO CAPTAR ${STAMP} - ${bs}`,f};}
 function titleFor(po){const t=titleParts(po);return t.main+(t.f.length?" - "+t.f.join(" - "):"");}
 
 /* ---- última atualização guardada no banco do artefato (db), em partes compactadas ---- */
@@ -386,10 +387,11 @@ $("dl").addEventListener("click",async()=>{
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
 });
-let V=REC,polo="",SCOPE=null,exenem=true,SPOLO=null,pday="",pweek="";const ownSel=new Set();
+let V=REC,polo="",SCOPE=null,exenem=true,exGest=false,SPOLO=null,pday="",pweek="";const ownSel=new Set();
+const GEST=new Set(["ADRIANO AUGUSTO ADDARIO DOS SANTOS","JULIANE SKITTBERG","FELIPE ALVES MACHADO"]),isGest=o=>GEST.has(norm(o).replace(/^#\s*/,""));
 const spo=()=>SPOLO!==null?SPOLO:polo;
 /* roster: nomes que existem na base (mesmo com valores zerados por filtro de mês, EX-ENEM etc.) */
-function ROS(d,sp,si){const f=si===undefined?1:si,s=new Set();for(const r of REC){if(sp&&r[f]!==sp)continue;if(ownSel.size&&!ownSel.has(r[0]))continue;if(modSel&&r[6]!==modSel)continue;s.add(r[d]);}return s;}
+function ROS(d,sp,si){const f=si===undefined?1:si,s=new Set();for(const r of REC){if(sp&&r[f]!==sp)continue;if(ownSel.size&&!ownSel.has(r[0]))continue;if(exGest&&isGest(r[0]))continue;if(modSel&&r[6]!==modSel)continue;s.add(r[d]);}return s;}
 const byIns=(a,b)=>sum(b[1])[0]-sum(a[1])[0]||(a[0]<b[0]?-1:a[0]>b[0]?1:0);
 const isEnem=d=>/-11-(08|09|15|16)$/.test(d);let dim=0; /* 0=proprietário 1=polo 2=polo›prop. 3=polo›prop.›etapa 4=curso 5=turno 6=polo›curso 7=polo›turno */
 const FI={0:0,1:1,4:8,5:9,9:10,10:11},HC={2:0,6:8,7:9,8:9,11:10,12:11,13:10,15:10,17:11},PI={2:1,3:1,6:1,7:1,8:8,11:11,12:1,13:1,14:1,15:8,16:1,17:8},LEAF={14:10,16:11},isHier=d=>d===2||d===3||d===6||d===7||d===8||d===11||d===12||d===13||d===14||d===15||d===16||d===17,isPoloHier=d=>isHier(d)&&d!==8&&d!==11&&d!==15&&d!==17,NOMOD=new Set([0,4,5,8,9,10,11,15,17]),NR=new Set([14,15,16,17]);
@@ -587,7 +589,7 @@ async function exportCards(){
       files.push({name:String(i).padStart(2,"0")+"_"+(it.big?"RESUMO_TODOS_OS_POLOS":safe(it.name))+".png",data:new Uint8Array(await blob.arrayBuffer())});}
     busy(true,"Compactando o ZIP…","",100);await nap();
     const zip=zipStore(files),dl=await claude.use("downloads");if(!dl)throw new Error("Download indisponível neste ambiente.");
-    busy(false);await dl.save({filename:m.fn+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"")+".zip",data:zip});
+    busy(false);await dl.save({filename:m.fn+(exenem?"_EXENEM":"")+(exGest?"_SEM_3_PROPRIETARIOS":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"")+".zip",data:zip});
     setMsg(files.length+" imagens geradas (resumo + "+(total-1)+" polos).");
   }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar os cards: "+(x&&x.message||x),true);}
   finally{busy(false);}
@@ -622,11 +624,11 @@ function listRows(lbl,kind){
   const K=kind||tab,F=x=>(lbl!==undefined?x.polo===lbl:(!polo||x.polo===polo));
   if(K==="ana"){
     const rs=ANADET.map(a=>({polo:splitMod?a[0]+" · "+a[1]:a[0],mod:a[1],owner:a[5],row:[splitMod?a[0]+" · "+a[1]:a[0],a[2],a[3],a[4],a[5],a[6],a[7]?dfull(a[7]):"",a[8]?dfull(a[8]):""]}))
-      .filter(x=>F(x)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))).map(x=>x.row);
+      .filter(x=>F(x)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))&&!(exGest&&isGest(x.owner))).map(x=>x.row);
     return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO","STATUS DA INSCRIÇÃO","DATA INSCRIÇÃO","DATA MATRÍCULA"],nw:[3,5,6,7],w:[36,40,40,16,34,22,16,16],unit:["MATRÍCULA","MATRÍCULAS"],empty:"Nenhuma matrícula com status divergente nos filtros atuais.",rows:rs.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0)};
   }
   let rs=SACDET.map(a=>({polo:splitMod?a[0]+" · "+a[1]:a[0],mod:a[1],nome:a[2],curso:a[3],cpf:a[4],owner:a[5],d:a[6],pg:a[7]||""}));
-  rs=rs.filter(x=>F(x)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))&&!(exenem&&isEnem(x.d)));
+  rs=rs.filter(x=>F(x)&&(!modSel||x.mod===modSel)&&(!ownSel.size||ownSel.has(x.owner))&&!(exGest&&isGest(x.owner))&&!(exenem&&isEnem(x.d)));
   rs.sort((a,b)=>a.polo<b.polo?-1:a.polo>b.polo?1:a.nome<b.nome?-1:a.nome>b.nome?1:0);
   return {cols:["POLO","NOME","CURSO","CPF","PROPRIETÁRIO","DATA PAGAMENTO"],nw:[3,5],w:[36,44,44,16,38,18],unit:["INSCRIÇÃO","INSCRIÇÕES"],empty:"Nenhuma inscrição S/ ACEITE com os filtros atuais.",rows:rs.map(x=>[x.polo,x.nome,x.curso,x.cpf,x.owner,x.pg?dfull(x.pg):""])};
 }
@@ -750,7 +752,7 @@ function setHTML(el,html){if(el._h===html)return false;el.innerHTML=html;el._h=h
 function render(){
   const PL=[...new Set(REC.map(r=>r[1]))].sort();if(polo&&!PL.includes(polo))polo="";
   setHTML($("sp"),'<option value="">Todos os polos</option>'+PL.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join(""));$("sp").value=polo;
-  const B0=(ownSel.size||modSel)?REC.filter(r=>(!ownSel.size||ownSel.has(r[0]))&&(!modSel||r[6]===modSel)):REC;
+  const B0=(ownSel.size||modSel||exGest)?REC.filter(r=>(!ownSel.size||ownSel.has(r[0]))&&(!modSel||r[6]===modSel)&&!(exGest&&isGest(r[0]))):REC;
   const BASE=exenem?B0.map(r=>isEnem(r[2])?[r[0],r[1],r[2],0,0,r[5],r[6],0,r[8],r[9],r[10],r[11]]:r):B0;
   V=polo?BASE.filter(r=>r[1]===polo):BASE;
   $("sd").value=dim;
@@ -759,8 +761,8 @@ function render(){
   document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab));
   {const g=GRP_OF[tab];document.querySelectorAll(".pg").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.g===g)));
    document.querySelectorAll(".sub2").forEach(s=>s.classList.toggle("on",s.dataset.g===g&&s.children.length>1));
-   const n=(modSel?1:0)+(polo?1:0)+(ownSel.size?1:0)+(exenem?0:1); /* EX-ENEM é o padrão: só conta como filtro se for desligado */
-   $("smd").classList.toggle("on",!!modSel);$("sp").classList.toggle("on",!!polo);$("mos").classList.toggle("on",ownSel.size>0);$("xe").parentElement.classList.toggle("on",exenem);
+   const n=(modSel?1:0)+(polo?1:0)+(ownSel.size?1:0)+(exGest?1:0)+(exenem?0:1); /* EX-ENEM é o padrão: só conta como filtro se for desligado */
+   $("smd").classList.toggle("on",!!modSel);$("sp").classList.toggle("on",!!polo);$("mos").classList.toggle("on",ownSel.size>0);$("xe").parentElement.classList.toggle("on",exenem);$("xg").parentElement.classList.toggle("on",exGest);
    $("fclr").disabled=n===0;$("fclr").textContent=n?"Limpar filtros ("+n+")":"Limpar filtros";$("ft").textContent=n?"Filtros ("+n+" ativos)":"Filtros";}
   const ms=[...new Set(REC.map(mk))].sort(),ctl=$("ctl");
   if(isProd()){const mx=maxD(),q=prodPeriod();let opts;
@@ -802,6 +804,7 @@ $("mall").onclick=()=>{ownSel.clear();$("ml").querySelectorAll("input").forEach(
 $("smd").onchange=e=>{modSel=e.target.value;render();};
 $("xs").onchange=e=>{splitMod=e.target.checked;polo="";OPEN.clear();OPEN2.clear();rebuildREC();render();};
 $("xe").onchange=e=>{exenem=e.target.checked;render();};
+$("xg").onchange=e=>{exGest=e.target.checked;render();};
 $("sp").onchange=e=>{polo=e.target.value;render();};
 const fr=(n,d)=>d?n/d:null;
 const grp=(rs,d,sp,si)=>{const m=new Map();for(const x of rs){const a=m.get(x[d])||[];a.push(x);m.set(x[d],a);}for(const k of ROS(d,sp===undefined?spo():sp,sp===undefined?undefined:si))if(!m.has(k))m.set(k,[]);return [...m.entries()].sort(byIns).map(([label,rs])=>({label,rs}));};
@@ -834,7 +837,7 @@ function aoa(recs,ls,name,ms,ds,title,mo,nop){
   ws["!cols"]=[{wch:44},...(mo?[{wch:12}]:[]),...head.slice(1).map(()=>({wch:11}))];return ws;
 }
 const sname=(p,used)=>{const pr=p.split(" · "),suf=pr[1]?(pr[1]==="PRESENCIAL"?"PRES":pr[1]):"";let base=pr[0].replace(/\/PA - /," ").replace(/[\\\/?*\[\]:]/g," ");base=base.slice(0,suf?31-suf.length-1:31);let s=suf?base+" "+suf:base,n=s,i=2;while(used.has(n))n=s.slice(0,28)+"_"+i++;used.add(n);return n;};
-const fbase=()=>isList()?(tab==="ana"?"MATRICULAS_A_ANALISAR":"S_ACEITE")+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(ownSel.size?"_PROPRIETARIOS":""):"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+({sac:"SAC"}[metric]||metric.toUpperCase()))+(month?"_"+month:"")}[tab])+"_"+({0:"PROPRIETARIO",1:"POLO",2:"POLO_PROPRIETARIO",3:"POLO_PROPRIETARIO_ETAPAS",4:"CURSO",5:"TURNO",6:"POLO_CURSO",7:"POLO_TURNO",8:"CURSO_TURNO",9:"CANAL",10:"CLASSIFICACAO",11:"CLASSIFICACAO_CANAL",12:"POLO_CLASSIFICACAO",13:"POLO_CANAL",14:"POLO_CURSO_CANAL",15:"CURSO_CANAL",16:"POLO_CURSO_CLASSIFICACAO",17:"CURSO_CLASSIFICACAO"})[dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
+const fbase=()=>isList()?(tab==="ana"?"MATRICULAS_A_ANALISAR":"S_ACEITE")+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(exGest?"_SEM_3_PROPRIETARIOS":"")+(modSel?"_"+modSel:"")+(ownSel.size?"_PROPRIETARIOS":""):"FUNIL_"+({own:"TOTAL",mes:"MES",dia:"DIA"+(dim===3?"":"_"+({sac:"SAC"}[metric]||metric.toUpperCase()))+(month?"_"+month:"")}[tab])+"_"+({0:"PROPRIETARIO",1:"POLO",2:"POLO_PROPRIETARIO",3:"POLO_PROPRIETARIO_ETAPAS",4:"CURSO",5:"TURNO",6:"POLO_CURSO",7:"POLO_TURNO",8:"CURSO_TURNO",9:"CANAL",10:"CLASSIFICACAO",11:"CLASSIFICACAO_CANAL",12:"POLO_CLASSIFICACAO",13:"POLO_CANAL",14:"POLO_CURSO_CANAL",15:"CURSO_CANAL",16:"POLO_CURSO_CLASSIFICACAO",17:"CURSO_CLASSIFICACAO"})[dim]+(polo?"_FILTRADO":"")+(exenem?"_EXENEM":"")+(exGest?"_SEM_3_PROPRIETARIOS":"")+(modSel?"_"+modSel:"")+(splitMod?"_POLO_EAD_PRES":"")+(ownSel.size?"_PROPRIETARIOS":"");
 function tableImage(t,title,sub){
   const cs=getComputedStyle(document.documentElement),C=n=>cs.getPropertyValue(n).trim();
   const SOFT=t.classList.contains("soft"),S=t.rows.length>120?1.5:2,FONT="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"; /* tabelas muito longas: resolução menor para o arquivo não ficar enorme */
@@ -959,7 +962,7 @@ const GRP_OF={own:"rel",mes:"rel",dia:"rel",prod:"prod",sem:"prod",sac:"lst",ana
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;LAST[GRP_OF[tab]]=tab;render();});
 document.querySelectorAll(".pg").forEach(b=>b.onclick=()=>{tab=LAST[b.dataset.g];render();});
 $("ft").onclick=()=>{const o=$("fbar").classList.toggle("open");$("ft").setAttribute("aria-expanded",String(o));};
-$("fclr").onclick=()=>{modSel="";polo="";exenem=true;ownSel.clear();$("smd").value="";$("xe").checked=true;$("ml").querySelectorAll("input").forEach(c=>c.checked=false);render();};
+$("fclr").onclick=()=>{modSel="";polo="";exenem=true;exGest=false;ownSel.clear();$("smd").value="";$("xe").checked=true;$("xg").checked=false;$("ml").querySelectorAll("input").forEach(c=>c.checked=false);render();};
 const TH=["light","dark"],TL={light:"claro",dark:"escuro"};let th="light";
 try{const s=localStorage.getItem("cap-th");if(TH.includes(s))th=s;}catch(e){}
 function applyTh(){document.documentElement.setAttribute("data-theme",th);$("th").textContent="Tema: "+TL[th];}
