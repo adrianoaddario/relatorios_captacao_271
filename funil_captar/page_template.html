@@ -663,6 +663,7 @@ function oppLines(po,m){ /* texto pronto para WhatsApp: *negrito*, _itálico_, e
   const cn=x=>String(x==null?"":x).replace(/^#\s*/,"").trim(),dd=n=>n+(n===1?" dia":" dias"),sep=()=>L.push("",LN,"");
   L.push("📊 *OPORTUNIDADES — "+nm+"*"+(mo?" ("+mo+")":""));
   L.push("🗓️ _"+dfull(m.ref)+(exenem?" · EX-ENEM":"")+"_");
+  if(exGest)L.push("*SÓ HUNTER CAPTAR*");
   L.push("");
   L.push("📥 INS *"+fmt(t[0])+"*");
   L.push("✅ APR *"+fmt(t[1])+"* _("+pct(t[1],t[0])+")_");
