@@ -318,7 +318,7 @@ function process(rows,H){
     /* data de referência: a Data da Matrícula prevalece sobre a Data Inscrição; matriculado conta INS, APR e MAT nesse dia */
     const hasMat=(r[c.dm]!=null&&r[c.dm]!==""),dMat=hasMat?serial(r[c.dm]):null,d=dMat||serial(r[c.di]); if(!d){semData++;continue;}
     const st=norm(r[c.st]); const mat=hasMat?1:0; const apr=(mat||["PENDENTE ATIVACAO","RESULTADO","MATRICULADO"].includes(st))?1:0;
-    const ow=String(r[c.ow]==null||r[c.ow]===""?"(SEM OWNER)":r[c.ow]).trim().toUpperCase(),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
+    const ow=String(r[c.ow]==null||r[c.ow]===""?"(SEM PROPRIETÁRIO)":r[c.ow]).trim().toUpperCase(),po=row[c.un];const k=ow+"|"+po+"|"+iso(d);
     const mod=norm(r[c.fo])==="PRESENCIAL"?"PRESENCIAL":"EAD";const curso=String(row[c.cu]==null||String(row[c.cu]).trim()===""?"(SEM CURSO)":row[c.cu]).trim(),turno=String(row[c.tu]==null||String(row[c.tu]).trim()===""?"(SEM TURNO)":row[c.tu]).trim(),canal=String(row[c.cn]==null||String(row[c.cn]).trim()===""?"(SEM CANAL)":row[c.cn]).trim(),kk=k+"|"+mod+"|"+curso+"|"+turno+"|"+canal;const pago=norm(r[c.ps])==="PAGO"||(r[c.dp]!=null&&r[c.dp]!==""),semAc=norm(r[c.ac])==="NAO"||(r[c.da]==null||r[c.da]==="");
     const sac=pago&&semAc?1:0;
     if(hasMat&&st!=="MATRICULADO")ana.push([po,mod,String(row[c.nm]==null?"":row[c.nm]).trim(),String(row[c.cu]==null?"":row[c.cu]).trim(),String(row[c.cp]==null?"":row[c.cp]).trim(),ow,String(row[c.st]).trim(),(serial(r[c.di])?iso(serial(r[c.di])):""),iso(d)]);
@@ -385,7 +385,7 @@ $("dl").addEventListener("click",async()=>{
     const wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HDR,...ROWS]),"DADOS");
     const T=[["PROPRIETARIO","POLO","DATA","INS","APR","MAT","MODALIDADE","S/ ACEITE","CURSO","TURNO","CANAL","CLASSIFICAÇÃO"],...REC.slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[2]<b[2]?-1:1)];
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(T),"FUNIL_OWNER_DIA");
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(T),"FUNIL_PROPRIETARIO_DIA");
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
     await dl.save({filename:"CAPTAR_27.2_TRATADO.xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao baixar: "+(x&&x.message||x),true);}
