@@ -304,7 +304,7 @@ function serial(v){ if(v==null||v==="")return null;
 const iso=d=>d.toISOString().slice(0,10);
 function process(rows,H){
   const col=n=>H.findIndex(h=>norm(h).startsWith(norm(n)));
-  const c={niv:col("Nível acadêmico"),st:col("Status inscrição"),un:col("Unidade"),ow:col("Owner"),di:col("Data Inscrição"),dm:col("Data da Matrícula"),fo:col("Formato de Oferta"),ps:col("Status do pagamento"),dp:col("Data do Pagamento"),ac:col("Aceite do Contrato"),da:col("Data Aceite de Contrato"),nm:col("Nome Completo"),cu:col("Curso/Oferta"),cp:col("CPF"),tu:col("Turno"),cn:col("Nome do Canal")};
+  const c={niv:col("Nível acadêmico"),st:col("Status inscrição"),un:col("Unidade"),ow:(()=>{const a=col("Owner");return a>=0?a:col("Proprietário")})(),di:col("Data Inscrição"),dm:col("Data da Matrícula"),fo:col("Formato de Oferta"),ps:col("Status do pagamento"),dp:col("Data do Pagamento"),ac:col("Aceite do Contrato"),da:col("Data Aceite de Contrato"),nm:col("Nome Completo"),cu:col("Curso/Oferta"),cp:col("CPF"),tu:col("Turno"),cn:col("Nome do Canal")};
   for(const k in c) if(c[k]<0) throw new Error("Coluna não encontrada: "+k);
   const keep=[]; const det=[]; const ana=[]; const agg=new Map(); let semData=0;
   const tech=3;
