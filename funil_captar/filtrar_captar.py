@@ -5,7 +5,9 @@ Uso:
   python3 filtrar_captar.py planilha.xlsx                       # padrão do painel (EX-ENEM ligado)
   python3 filtrar_captar.py planilha.xlsx --sem-exenem          # desliga o EX-ENEM
   python3 filtrar_captar.py planilha.xlsx --excluir-3           # tira os 3 proprietários
-  python3 filtrar_captar.py planilha.xlsx --modalidade EAD --polo "BELEM/PA - III(3416206)U" \
+  python3 filtrar_captar.py planilha.xlsx --polo BELEM --polo CAMETA   # só esses polos
+  python3 filtrar_captar.py --listar-polos                      # lista os 12 polos
+  python3 filtrar_captar.py planilha.xlsx --modalidade EAD --polo BELEM \
         --proprietario "FULANO" --saida resultado.xlsx
 
 Saída: <planilha>_FILTRADA.xlsx com as abas
@@ -43,13 +45,25 @@ def achar(df, *nomes):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("arquivo"); a.add_argument("--saida")
+    a.add_argument("arquivo", nargs="?"); a.add_argument("--saida")
     a.add_argument("--sem-exenem", action="store_true", help="não retira os dias do ENEM (no painel: caixa EX-ENEM desmarcada)")
     a.add_argument("--excluir-3", action="store_true", help="exclui ADRIANO AUGUSTO ADDARIO DOS SANTOS, JULIANE SKITTBERG e FELIPE ALVES MACHADO (SÓ HUNTER CAPTAR)")
     a.add_argument("--modalidade", choices=["EAD","PRESENCIAL"])
-    a.add_argument("--polo", help="nome padronizado do polo, ex.: 'BELEM/PA - III(3416206)U'")
+    a.add_argument("--polo", action="append", help="polo (repita para vários); aceita só a cidade, ex.: --polo BELEM --polo CAMETA, ou o nome completo")
+    a.add_argument("--listar-polos", action="store_true", help="mostra os 12 polos válidos e sai")
     a.add_argument("--proprietario", action="append", help="repita para vários")
     p = a.parse_args()
+    POLOS = sorted(set(PADRONIZA.get(u, u) for u in UNIDADES))
+    if p.listar_polos:
+        print("\n".join(POLOS)); return
+    if not p.arquivo: a.error("informe a planilha")
+    polos_sel = None
+    if p.polo:
+        polos_sel = set()
+        for t in p.polo:
+            m = [x for x in POLOS if norm(x) == norm(t)] or [x for x in POLOS if norm(x).startswith(norm(t))]
+            if not m: sys.exit("Polo não encontrado: %s\nPolos válidos:\n  " % t + "\n  ".join(POLOS))
+            polos_sel.update(m)
 
     df = pd.read_excel(p.arquivo, sheet_name=0)
     n0 = len(df)
@@ -88,7 +102,7 @@ def main():
 
     # 5) filtros opcionais do painel
     if p.modalidade: df = df[df["MODALIDADE"] == p.modalidade]
-    if p.polo: df = df[df[C["un"]].map(norm) == norm(p.polo)]
+    if polos_sel: df = df[df[C["un"]].isin(polos_sel)]
     if p.proprietario:
         s = {norm(x) for x in p.proprietario}; df = df[df["PROPRIETARIO"].map(norm).isin(s)]
     if p.excluir_3:
