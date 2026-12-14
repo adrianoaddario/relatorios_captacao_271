@@ -271,7 +271,7 @@ tr.leaf td{font-size:13.5px}
  <main class="main">
   <div id="msg" class="msg" hidden></div>
   <div class="funnel" id="fun"></div>
-  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option><option value="4">Ver por curso</option><option value="5">Ver por turno</option><option value="6">Hierarquia: polo › curso</option><option value="7">Hierarquia: polo › turno</option><option value="8">Hierarquia: curso › turno</option><option value="9">Ver por canal</option><option value="10">Ver por classificação do canal</option><option value="11">Hierarquia: classificação › canal</option><option value="12">Hierarquia: polo › classificação</option><option value="13">Hierarquia: polo › canal</option><option value="14">Hierarquia: polo › curso › canal</option><option value="15">Hierarquia: curso › canal</option><option value="16">Hierarquia: polo › curso › classificação</option><option value="17">Hierarquia: curso › classificação</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="vis" type="button" title="Alternar entre cores suaves e cores completas">Cores: suaves</button><button id="xp">Exportar Excel</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
+  <div class="bar2"><select id="sd" aria-label="Agrupar por"><option value="0">Ver por proprietário</option><option value="1">Ver por polo</option><option value="2">Hierarquia: polo › proprietário</option><option value="3">Hierarquia: polo › proprietário › INS/APR/MAT</option><option value="4">Ver por curso</option><option value="5">Ver por turno</option><option value="6">Hierarquia: polo › curso</option><option value="7">Hierarquia: polo › turno</option><option value="8">Hierarquia: curso › turno</option><option value="9">Ver por canal</option><option value="10">Ver por classificação do canal</option><option value="11">Hierarquia: classificação › canal</option><option value="12">Hierarquia: polo › classificação</option><option value="13">Hierarquia: polo › canal</option><option value="14">Hierarquia: polo › curso › canal</option><option value="15">Hierarquia: curso › canal</option><option value="16">Hierarquia: polo › curso › classificação</option><option value="17">Hierarquia: curso › classificação</option></select><button id="ex" hidden>Expandir tudo</button><span id="ctl" class="ctl"></span><button id="vis" type="button" title="Alternar entre cores suaves e cores completas">Cores: suaves</button><button id="xp">Exportar Excel</button><button id="xo" hidden title="Um arquivo Excel por polo, com os proprietários daquele polo">Baixar proprietários por polo (ZIP)</button><button id="xi">Exportar imagem</button><button id="xc" hidden>Exportar cards (ZIP de imagens)</button></div>
   <div class="tt" id="tt"></div>
   <div class="tw" id="tbl"></div>
   <div id="cards" hidden></div>
@@ -801,7 +801,7 @@ function render(){
   $("tbl").innerHTML=tab==="res"?"":isList()?tableList():isProd()?"":dim===3?tableH3():tab==="own"?tableOwner():tab==="mes"?tableMes():tableDia();
   if(!isProd()&&!isList()&&!NOMOD.has(dim)&&MODON()){const t=$("tbl").querySelector("table");if(t)addModCol(t,splitMod?null:modSel);}
   if(!isProd()&&!isList()&&tab!=="res")decorate($("tbl").querySelector("table"));
-  $("ex").hidden=!isHier(dim);$("xi").textContent=isPoloHier(dim)?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
+  $("xo").hidden=!(tab==="own"||tab==="mes"||tab==="dia");$("ex").hidden=!isHier(dim);$("xi").textContent=isPoloHier(dim)?"Exportar imagens (ZIP por polo)":"Exportar imagem";$("ex").textContent=allOpen()?"Recolher tudo":"Expandir tudo";
   {const P=isProd();["sd","xp","xi"].forEach(i=>$(i).hidden=P);$("vis").hidden=P||isList()||tab==="res";$("xc").hidden=!P;if(P||isList())$("ex").hidden=true;if(isList())$("sd").hidden=true;$("tbl").hidden=P||tab==="res";$("cards").hidden=!P;if(P)$("cards").innerHTML=prodCards();
     const R=tab==="res";$("res").hidden=!R;if(R){["sd","xp","xi","xc","ex"].forEach(i=>$(i).hidden=true);$("res").innerHTML=resumoHtml();bindResumo();}}
   document.querySelectorAll(".tg").forEach(b=>b.onclick=()=>{const S=b.dataset.o!==undefined?OPEN2:OPEN,p=b.dataset.o!==undefined?b.dataset.o:b.dataset.p;S.has(p)?S.delete(p):S.add(p);const st=$("tbl").scrollTop;render();$("tbl").scrollTop=st;});
@@ -978,6 +978,19 @@ $("xp").onclick=async()=>{
     const buf=XLSX.write(wb,{type:"array",bookType:"xlsx"});
         await dl.save({filename:fbase()+".xlsx",data:new Blob([buf])});
   }catch(x){if(!x||x.code!=="declined")setMsg("Falha ao exportar: "+(x&&x.message||x),true);}
+};
+$("xo").onclick=async()=>{
+  try{
+    const dl=await claude.use("downloads");if(!dl){setMsg("Download indisponível neste ambiente.",true);return;}
+    const all=V,recs=tab==="dia"?all.filter(r=>!month||mk(r)===month):all,ps=grp(recs,1),ms=[...new Set(all.map(mk))].sort(),ds=daysOf(month),files=[];
+    for(let i=0;i<ps.length;i++){const p=ps[i];busy(true,"Gerando planilhas…",p.label+" ("+(i+1)+" de "+ps.length+")",i/ps.length*100);await nap();
+      const wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,aoa(p.rs,grp(p.rs,0,p.label),"PROPRIETÁRIO",ms,ds,titleFor(p.label),MODON()?mshort(modFor(p.label)):null,true),"PROPRIETARIOS");
+      files.push({name:String(i+1).padStart(2,"0")+"_PROPRIETARIOS_"+safe(p.label)+".xlsx",data:new Uint8Array(XLSX.write(wb,{type:"array",bookType:"xlsx"}))});}
+    busy(true,"Compactando o ZIP…","",100);await nap();const zip=zipStore(files);busy(false);
+    await dl.save({filename:fbase().replace(/_(PROPRIETARIO|POLO[A-Z_]*|CURSO[A-Z_]*|TURNO|CANAL|CLASSIFICACAO[A-Z_]*)(?=(_|$))/,"")+"_PROPRIETARIOS_POR_POLO.zip",data:zip});
+    setMsg(files.length+" planilhas geradas (uma por polo).");
+  }catch(x){busy(false);if(!x||x.code!=="declined")setMsg("Falha ao exportar: "+(x&&x.message||x),true);}
 };
 function visLabel(){$("vis").textContent="Cores: "+(VIS==="soft"?"suaves":"completas");}
 $("vis").onclick=()=>{VIS=VIS==="soft"?"full":"soft";try{localStorage.setItem("cap-vis",VIS);}catch(e){}visLabel();render();};
